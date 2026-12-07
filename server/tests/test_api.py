@@ -52,6 +52,7 @@ async def test_text_journey_to_handover_and_console(client_for):
         await asyncio.sleep(0)
         handovers = (await c.get("/api/console/handovers")).json()
         assert handovers[0]["id"] == r2["handover_id"] and handovers[0]["priority"] == "high"
+        assert handovers[0]["category"] == "delivery_delay"  # inferred from the lookups (no analyst in this test)
         claimed = (await c.post(f"/api/console/handovers/{r2['handover_id']}/claim", json={"agent": "Meera"})).json()
         assert claimed["status"] == "claimed" and claimed["claimed_by"] == "Meera"
         assert (await c.post(f"/api/text/sessions/{sid}/turns", json={"text": "hello?"})).status_code == 404
@@ -93,3 +94,33 @@ async def test_health(client_for):
     app, _ = make_app([])
     async with client_for(app) as c:
         assert (await c.get("/api/health")).json()["ok"] is True
+
+
+async def test_aws_store_writes_dynamodb_and_sqs():
+    from app.care.handover import Handover
+    from app.care.store import AwsStore
+
+    calls = []
+
+    class Fake:
+        def __init__(self, svc):
+            self.svc = svc
+
+        def put_item(self, **kw):
+            calls.append(("ddb", kw))
+
+        def send_message(self, **kw):
+            calls.append(("sqs", kw))
+
+    store = AwsStore(table="t", queue_url="https://sqs/q", region="ap-south-1", client_factory=Fake)
+    await store.save_case({"id": "abc"})
+    h = Handover(id="HO-1", session_id="abc", created_at="2026-12-08T00:00:00+00:00", priority="high", reason="r",
+                 triggers=[], requested_by="agent", channel="text", customer=None, verified=False, category="other",
+                 sentiment=0, frustration="low", confidence=1, issue_summary="", customer_wants="",
+                 suggested_next_action="", open_questions=[], actions_taken=[], commitments=[], transcript=[],
+                 summary_source="rules")
+    await store.save_handover(h)
+    await store.claim_handover("HO-1", "Meera")
+    kinds = [k for k, _ in calls]
+    assert kinds == ["ddb", "ddb", "sqs", "ddb"]  # the claim updates DynamoDB but isn't re-queued
+    assert all("expires_at" in kw["Item"] for k, kw in calls if k == "ddb")

@@ -8,8 +8,9 @@ services:
       HOST: 0.0.0.0
       PORT: "8000"
       STATIC_DIR: /app/web
-    ports:
-      - "8000:8000"
-      # Browser calls use WebRTC media over UDP. On Linux, `network_mode: host` is the simplest; on Docker Desktop
-      # the default bridge works for calls from the same machine.
+    # Browser calls carry audio over WebRTC (UDP on random ports), which a published port can't cover: host
+    # networking lets the browser reach the container directly. Linux: works as is. Docker Desktop (Mac/Windows):
+    # turn on Settings → Resources → Network → "Enable host networking" (Docker Desktop 4.34+), or use the local
+    # development setup in the README. The text channel and the console work either way.
+    network_mode: host
     restart: unless-stopped

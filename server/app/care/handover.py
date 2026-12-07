@@ -129,6 +129,21 @@ def _default_next(session: CareSession) -> str:
     return "Confirm the issue with the caller and agree a concrete next step and timeline."
 
 
+TOOL_CATEGORY = {"get_order_status": "delivery_delay", "run_charger_diagnostics": "charging",
+                 "reset_charger": "charging", "check_connected_services": "connected_services",
+                 "get_warranty_info": "warranty_service"}
+
+
+def category_of(session: CareSession) -> str:
+    """The analyst's category, or (if it never ran or is unsure) the one the tools used imply."""
+    if session.assessment.category not in ("unclear", "other"):
+        return session.assessment.category
+    for action in reversed(session.actions):
+        if action["tool"] in TOOL_CATEGORY:
+            return TOOL_CATEGORY[action["tool"]]
+    return session.assessment.category
+
+
 async def build_handover(session: CareSession, summarize: Summarizer | None) -> Handover:
     esc = session.escalation
     assert esc is not None, "build_handover needs session.escalation"
@@ -144,7 +159,7 @@ async def build_handover(session: CareSession, summarize: Summarizer | None) -> 
     return Handover(
         id=session.handover_id or f"HO-{uuid.uuid4().hex[:8].upper()}", session_id=session.id, created_at=now_iso(),
         priority=esc.priority, reason=esc.reason, triggers=list(esc.triggers), requested_by=esc.requested_by,
-        channel=session.channel, customer=_customer_card(session), verified=session.verified, category=a.category,
+        channel=session.channel, customer=_customer_card(session), verified=session.verified, category=category_of(session),
         sentiment=a.sentiment, frustration=a.frustration, confidence=a.confidence,
         issue_summary=summary.issue_summary, customer_wants=summary.customer_wants,
         suggested_next_action=summary.suggested_next_action, open_questions=summary.open_questions[:3],

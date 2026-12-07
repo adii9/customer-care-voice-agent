@@ -95,7 +95,9 @@ async function load() {
   try {
     const list = await api<Handover[]>('/api/console/handovers');
     list.forEach((h) => handovers.set(h.id, h));
+    if (!selected && list.length) selected = list.find((h) => h.status === 'waiting')?.id ?? list[0].id;
     renderQueue();
+    renderDetail();
     connectStream();
   } catch { liveEl.className = 'status error'; liveEl.textContent = 'Sign in'; }
 }

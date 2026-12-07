@@ -1,3 +1,4 @@
+[hidden] { display: none !important; }
 :root {
   --bg: #f4f5f7; --panel: #fff; --ink: #1d2330; --muted: #6b7280; --line: #e3e6ea; --accent: #0f6fde;
   --good: #1a9a5b; --mid: #d79b13; --bad: #d64545; --urgent: #c62828; --high: #e06a00; --normal: #4a5568;
@@ -52,6 +53,6 @@ code { background: #f0f2f5; padding: 0 .3rem; border-radius: 4px; font-size: .82
 .dhead { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
 .grid2 { display: grid; grid-template-columns: 1.3fr 1fr; gap: 1.5rem; }
 .next { font-weight: 600; }
-.tokenform { display: flex; gap: .5rem; margin-bottom: .8rem; }
+.tokenform { display: flex; gap: .5rem; margin-bottom: .8rem; } .tokenform input { min-width: 0; }
 details { margin-top: 1rem; } summary { cursor: pointer; color: var(--accent); }
 @media (max-width: 860px) { .caller, .console, .grid2 { grid-template-columns: 1fr; } .transcript { height: 45vh; } }

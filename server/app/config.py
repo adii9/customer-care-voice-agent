@@ -47,6 +47,7 @@ class Settings(BaseSettings):
     aws_region: str = "ap-south-1"
     dynamodb_table: str = "care-cases"
     handover_queue_url: str | None = None
+    retention_days: int = 90  # cases and transcripts in DynamoDB expire after this (TTL)
 
     # Agent console: bearer token required on /api/console/* (empty = local dev only, console open on localhost)
     console_token: SecretStr = SecretStr("")

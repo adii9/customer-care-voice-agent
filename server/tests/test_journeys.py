@@ -182,6 +182,7 @@ async def test_handover_falls_back_to_rules_when_the_summary_model_fails(make_co
     await conv.control.handover_task
     h = store.handovers[conv.session.handover_id]
     assert h.summary_source == "rules" and h.priority == "high"
+    assert h.category == "unclear"  # no analyst and no category-specific lookup yet
     assert h.customer["name"] == "Priya Sharma" and h.customer["phone"].endswith("1001")
     assert "*" in h.customer["phone"]  # masked
     assert "escalations desk" in h.suggested_next_action

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 import json
+import time
 from typing import Any, Protocol
 
 from loguru import logger
@@ -79,8 +80,10 @@ class MemoryStore(Broadcaster):
 class AwsStore(MemoryStore):
     """MemoryStore plus durable writes to DynamoDB and SQS (boto3 calls run in a thread)."""
 
-    def __init__(self, *, table: str, queue_url: str | None, region: str, client_factory=None):
+    def __init__(self, *, table: str, queue_url: str | None, region: str, retention_days: int = 90,
+                 client_factory=None):
         super().__init__()
+        self._retention_s = retention_days * 86400
         import boto3  # only needed on AWS
 
         factory = client_factory or (lambda svc: boto3.client(svc, region_name=region))
@@ -89,17 +92,22 @@ class AwsStore(MemoryStore):
         self._table = table
         self._queue_url = queue_url
 
+    def _expiry(self) -> int:
+        """DynamoDB TTL: transcripts and cases are deleted after the retention period."""
+        return int(time.time()) + self._retention_s
+
     async def save_case(self, case: dict[str, Any]) -> None:
         await super().save_case(case)
         await asyncio.to_thread(self._ddb.put_item, TableName=self._table, Item={
-            "pk": {"S": f"CASE#{case['id']}"}, "sk": {"S": "CASE"}, "body": {"S": json.dumps(case, default=str)}})
+            "pk": {"S": f"CASE#{case['id']}"}, "sk": {"S": "CASE"}, "body": {"S": json.dumps(case, default=str)},
+            "expires_at": {"N": str(self._expiry())}})
 
     async def save_handover(self, handover: Handover) -> None:
         await super().save_handover(handover)
         body = handover.model_dump_json()
         await asyncio.to_thread(self._ddb.put_item, TableName=self._table, Item={
             "pk": {"S": f"HANDOVER#{handover.id}"}, "sk": {"S": handover.status}, "priority": {"S": handover.priority},
-            "created_at": {"S": handover.created_at}, "body": {"S": body}})
+            "created_at": {"S": handover.created_at}, "body": {"S": body}, "expires_at": {"N": str(self._expiry())}})
         if self._sqs is not None and handover.status == "waiting":
             await asyncio.to_thread(self._sqs.send_message, QueueUrl=self._queue_url, MessageBody=body,
                                     MessageAttributes={"priority": {"DataType": "String",
@@ -109,5 +117,5 @@ class AwsStore(MemoryStore):
 def make_store(settings) -> Store:
     if settings.store_backend == "aws":
         return AwsStore(table=settings.dynamodb_table, queue_url=settings.handover_queue_url,
-                        region=settings.aws_region)
+                        region=settings.aws_region, retention_days=settings.retention_days)
     return MemoryStore()
