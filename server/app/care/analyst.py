@@ -49,7 +49,7 @@ def render_transcript(session: CareSession, last: int = 12) -> str:
 
 def claude_classifier(model) -> Classifier:
     """model: a ChatAnthropic (no streaming needed)."""
-    structured = model.with_structured_output(AnalystOutput)
+    structured = model.with_structured_output(AnalystOutput, method="json_schema")
 
     async def classify(transcript: str) -> AnalystOutput:
         return await structured.ainvoke([("system", ANALYST_SYSTEM), ("human", f"<transcript>\n{transcript}\n</transcript>")])

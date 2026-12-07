@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Agent console: handovers</title>
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">Volt Motors <span>Agent console</span></div>
+    <div class="toplink"><span id="live" class="status idle">Offline</span></div>
+  </header>
+  <main class="console">
+    <section class="panel queue">
+      <h2>Handover queue</h2>
+      <form id="tokenform" class="tokenform" hidden>
+        <input id="token" type="password" placeholder="Console token" autocomplete="off" />
+        <button class="secondary">Connect</button>
+      </form>
+      <ul id="queue" class="queue-list"><li class="muted">No handovers yet.</li></ul>
+    </section>
+    <section class="panel detail" id="detail">
+      <p class="muted">Select a handover to see the summary.</p>
+    </section>
+  </main>
+  <script type="module" src="/src/console.ts"></script>
+</body>
+</html>

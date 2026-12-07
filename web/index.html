@@ -1,0 +1,56 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Volt Motors customer care: talk to Asha</title>
+  <link rel="stylesheet" href="/src/styles.css" />
+</head>
+<body>
+  <header class="top">
+    <div class="brand">Volt Motors <span>Customer care</span></div>
+    <a class="toplink" href="/console" target="_blank" rel="noopener">Agent console ↗</a>
+  </header>
+  <main class="caller">
+    <section class="panel conversation">
+      <div class="callbar">
+        <div>
+          <h1>Talk to Asha</h1>
+          <p class="muted">Virtual assistant · English or Hindi · this call may be recorded</p>
+        </div>
+        <div class="controls">
+          <span id="status" class="status idle">Ready</span>
+          <button id="call" class="primary">Start call</button>
+          <button id="hangup" class="danger" hidden>Hang up</button>
+        </div>
+      </div>
+      <div id="transcript" class="transcript" aria-live="polite">
+        <p class="empty">Press <b>Start call</b> and speak, or type below.</p>
+      </div>
+      <form id="textform" class="textform">
+        <input id="textinput" autocomplete="off" maxlength="1000" placeholder="Prefer typing? Write your message…" />
+        <button class="secondary">Send</button>
+      </form>
+      <audio id="botaudio" autoplay></audio>
+    </section>
+    <aside class="side">
+      <section class="panel">
+        <h2>Live case</h2>
+        <div id="case" class="case"><p class="muted">The case record fills in as you talk.</p></div>
+      </section>
+      <section class="panel demo">
+        <h2>Try these</h2>
+        <ul>
+          <li><b>Delayed delivery</b>: “My car hasn't been delivered, order 2041.”</li>
+          <li><b>Charger (safe fix)</b>: “My home charger stopped working, my number is 99200 33003.”</li>
+          <li><b>Charger (safety)</b>: “Charger CHG-7702 is sparking.”</li>
+          <li><b>App outage</b>: “Remote climate isn't working in the app, order 2041.”</li>
+          <li><b>Warranty dispute</b>: “My suspension claim was rejected, number 90000 44004.”</li>
+          <li><b>Escalation</b>: “I want a refund” · “Let me talk to a manager”.</li>
+        </ul>
+      </section>
+    </aside>
+  </main>
+  <script type="module" src="/src/caller.ts"></script>
+</body>
+</html>

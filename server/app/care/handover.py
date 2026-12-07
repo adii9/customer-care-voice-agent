@@ -37,7 +37,7 @@ Summarizer = Callable[[str], Awaitable[SummaryOutput]]
 
 
 def claude_summarizer(model) -> Summarizer:
-    structured = model.with_structured_output(SummaryOutput)
+    structured = model.with_structured_output(SummaryOutput, method="json_schema")
 
     async def summarize(record: str) -> SummaryOutput:
         return await structured.ainvoke([("system", SUMMARY_SYSTEM), ("human", record)])
