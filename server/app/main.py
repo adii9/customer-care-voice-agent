@@ -65,6 +65,17 @@ def create_app(*, settings: Settings, store: Store, deps_factory, run_call=None,
     return app
 
 
+def ice_servers(settings: Settings, server_cls) -> list:
+    out = []
+    for url in settings.webrtc_ice_servers:
+        if url.startswith(("turn:", "turns:")) and settings.turn_username:
+            out.append(server_cls(urls=url, username=settings.turn_username,
+                                  credential=settings.turn_credential.get_secret_value()))
+        else:
+            out.append(server_cls(urls=url))
+    return out
+
+
 def build_real_app() -> FastAPI:
     settings = Settings()
     configure_logging(settings.log_level)
@@ -91,8 +102,7 @@ def build_real_app() -> FastAPI:
     kokoro = load_kokoro() if settings.tts_provider == "kokoro" else None
     return create_app(
         settings=settings, store=store, deps_factory=deps, run_call=run_call, kokoro=kokoro,
-        webrtc_handler=SmallWebRTCRequestHandler(
-            ice_servers=[RTCIceServer(urls=url) for url in settings.webrtc_ice_servers] or None),
+        webrtc_handler=SmallWebRTCRequestHandler(ice_servers=ice_servers(settings, RTCIceServer) or None),
     )
 
 

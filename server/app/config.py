@@ -37,6 +37,10 @@ class Settings(BaseSettings):
     max_concurrent_calls: int = 4
     max_call_minutes: int = 10
     webrtc_ice_servers: list[str] = ["stun:stun.l.google.com:19302"]
+    # TURN relay for media when the server has no public IP (ECS tasks in private subnets): turn:/turns: URLs in
+    # WEBRTC_ICE_SERVERS plus these credentials.
+    turn_username: str = ""
+    turn_credential: SecretStr = SecretStr("")
 
     # Cases and handovers: memory (local) | aws (DynamoDB + SQS)
     store_backend: Literal["memory", "aws"] = "memory"

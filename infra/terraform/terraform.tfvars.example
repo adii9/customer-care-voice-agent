@@ -1,0 +1,4 @@
+image           = "123456789012.dkr.ecr.ap-south-1.amazonaws.com/care-agent:abc1234"
+certificate_arn = "arn:aws:acm:ap-south-1:123456789012:certificate/..."
+ice_servers     = ["stun:stun.l.google.com:19302", "turn:turn.example.com:3478?transport=udp"]
+alarm_email     = "oncall@example.com"
