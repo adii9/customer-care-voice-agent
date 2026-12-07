@@ -1,0 +1,75 @@
+"""Settings from the environment (and server/.env locally). Secrets are SecretStr and never logged.
+
+On AWS the same variables come from the ECS task definition; secret values are injected from Secrets Manager.
+"""
+
+from typing import Literal
+
+from pydantic import SecretStr
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+
+class ConfigError(RuntimeError):
+    pass
+
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
+
+    # LLM (Claude API)
+    anthropic_api_key: SecretStr = SecretStr("")
+    agent_model: str = "claude-haiku-5-5"  # the voice agent: fastest first token
+    analyst_model: str = "claude-haiku-5-5"  # sentiment / intent / confidence beside each turn
+    summary_model: str = "claude-sonnet-5-5"  # the handover note (off the hot path)
+
+    # Speech
+    stt_provider: Literal["deepgram"] = "deepgram"
+    deepgram_api_key: SecretStr = SecretStr("")
+    deepgram_model: str = "nova-3-general"
+    tts_provider: Literal["kokoro", "deepgram"] = "kokoro"
+    kokoro_voice_en: str = "af_heart"
+    kokoro_voice_hi: str = "hf_alpha"
+    deepgram_tts_voice: str = "aura-2-asteria-en"
+    languages: list[str] = ["en", "hi"]
+    default_language: str = "en"
+
+    # Calls
+    max_concurrent_calls: int = 4
+    max_call_minutes: int = 10
+    webrtc_ice_servers: list[str] = ["stun:stun.l.google.com:19302"]
+
+    # Cases and handovers: memory (local) | aws (DynamoDB + SQS)
+    store_backend: Literal["memory", "aws"] = "memory"
+    aws_region: str = "ap-south-1"
+    dynamodb_table: str = "care-cases"
+    handover_queue_url: str | None = None
+
+    # Agent console: bearer token required on /api/console/* (empty = local dev only, console open on localhost)
+    console_token: SecretStr = SecretStr("")
+
+    # Server
+    trusted_proxy_hops: int = 0  # 1 behind the ALB: the caller's IP is the last X-Forwarded-For entry
+    host: str = "127.0.0.1"
+    port: int = 8000
+    log_level: str = "INFO"
+    cors_origins: list[str] = ["http://localhost:5173"]
+    static_dir: str = "../web/dist"
+    environment: Literal["development", "production"] = "development"
+
+
+def check_startup_config(s: Settings, *, voice: bool = True) -> None:
+    """Fail fast with a clear message instead of failing on the first call."""
+    problems = []
+    if not s.anthropic_api_key.get_secret_value():
+        problems.append("ANTHROPIC_API_KEY is not set")
+    if voice and s.stt_provider == "deepgram" and not s.deepgram_api_key.get_secret_value():
+        problems.append("DEEPGRAM_API_KEY is not set (needed for speech-to-text)")
+    if voice and s.tts_provider == "deepgram" and not s.deepgram_api_key.get_secret_value():
+        problems.append("TTS_PROVIDER=deepgram needs DEEPGRAM_API_KEY")
+    if s.store_backend == "aws" and not s.dynamodb_table:
+        problems.append("STORE_BACKEND=aws needs DYNAMODB_TABLE")
+    if s.environment == "production" and not s.console_token.get_secret_value():
+        problems.append("ENVIRONMENT=production needs CONSOLE_TOKEN (the agent console would be open)")
+    if problems:
+        raise ConfigError("Configuration problems:\n  - " + "\n  - ".join(problems) +
+                          "\nSee server/.env.example.")

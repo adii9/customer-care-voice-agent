@@ -1,0 +1,165 @@
+"""Mock customer-care backend: the CRM, order, charger, connected-services and warranty systems the agent calls.
+
+In production each of these is a separate system behind its own API (see docs/architecture.md). Here they are
+in-memory fixtures with the same shape of answers, so the conversation and the guardrails can be exercised end to
+end. Every lookup is keyed the way a caller can actually identify themselves on the phone: registered phone number,
+order number, charger id or VIN.
+"""
+
+from __future__ import annotations
+
+import copy
+import re
+from dataclasses import dataclass, field
+from datetime import date, timedelta
+
+TODAY = date(2026, 12, 8)  # fixed so demo answers and tests are stable
+
+
+def _digits(text: str) -> str:
+    return re.sub(r"\D", "", text or "")
+
+
+def normalize_ref(ref: str) -> str:
+    """'order 2041', 'ord-2041', 'O R D 2 0 4 1' -> 'ORD-2041' style keys; phone numbers -> last 10 digits."""
+    raw = (ref or "").upper().replace(" ", "")
+    for prefix in ("ORD", "CHG", "CUST", "WC", "SR"):
+        m = re.search(rf"{prefix}-?(\d+)", raw)
+        if m:
+            return f"{prefix}-{m.group(1)}"
+    digits = _digits(raw)
+    if len(digits) >= 10:
+        return digits[-10:]
+    if len(digits) == 4:  # "order 2041" said without the prefix
+        return f"ORD-{digits}"
+    return raw
+
+
+@dataclass
+class Backend:
+    customers: dict[str, dict] = field(default_factory=dict)
+    orders: dict[str, dict] = field(default_factory=dict)
+    chargers: dict[str, dict] = field(default_factory=dict)
+    vehicles: dict[str, dict] = field(default_factory=dict)
+    incidents: list[dict] = field(default_factory=list)
+    warranty_claims: dict[str, dict] = field(default_factory=dict)
+    bookings: list[dict] = field(default_factory=list)
+    callbacks: list[dict] = field(default_factory=list)
+    resets: list[str] = field(default_factory=list)
+
+    # Identification
+
+    def find_customer(self, ref: str) -> dict | None:
+        key = normalize_ref(ref)
+        if key in self.customers:
+            return self.customers[key]
+        for c in self.customers.values():
+            if _digits(c["phone"])[-10:] == key:
+                return c
+        if key in self.orders:
+            return self.customers.get(self.orders[key]["customer_id"])
+        if key in self.chargers:
+            return self.customers.get(self.chargers[key]["customer_id"])
+        return None
+
+    # Lookups
+
+    def order(self, ref: str) -> dict | None:
+        return self.orders.get(normalize_ref(ref))
+
+    def charger(self, ref: str) -> dict | None:
+        return self.chargers.get(normalize_ref(ref))
+
+    def vehicle_for(self, customer_id: str) -> dict | None:
+        return next((v for v in self.vehicles.values() if v["customer_id"] == customer_id), None)
+
+    def incidents_for(self, region: str) -> list[dict]:
+        return [i for i in self.incidents if i["region"] in (region, "ALL") and i["status"] != "resolved"]
+
+    def claims_for(self, customer_id: str) -> list[dict]:
+        return [c for c in self.warranty_claims.values() if c["customer_id"] == customer_id]
+
+    # Actions (safe, reversible, logged)
+
+    def reset_charger(self, ref: str) -> dict:
+        charger = self.charger(ref)
+        if charger is None:
+            return {"ok": False, "error": "unknown charger"}
+        if not charger["fault"]["remote_reset_safe"]:
+            return {"ok": False, "error": "remote reset is not allowed for this fault"}
+        charger["status"] = "online"
+        charger["fault"] = {"code": None, "description": "no fault", "remote_reset_safe": True, "safety": False}
+        self.resets.append(charger["id"])
+        return {"ok": True, "status": "online"}
+
+    def book_service(self, customer_id: str, reason: str, preferred: str | None) -> dict:
+        slot = TODAY + timedelta(days=2)
+        booking = {"id": f"SR-{5100 + len(self.bookings)}", "customer_id": customer_id, "reason": reason,
+                   "date": slot.isoformat(), "window": "10:00-13:00", "preferred": preferred or ""}
+        self.bookings.append(booking)
+        return booking
+
+    def schedule_callback(self, customer_id: str | None, reason: str, window: str) -> dict:
+        cb = {"id": f"CB-{700 + len(self.callbacks)}", "customer_id": customer_id, "reason": reason, "window": window}
+        self.callbacks.append(cb)
+        return cb
+
+
+def demo_backend() -> Backend:
+    """Fresh fixtures (each call gets its own copy, so one demo can't change another's data)."""
+    b = Backend()
+    b.customers = {
+        "CUST-1001": {"id": "CUST-1001", "name": "Priya Sharma", "phone": "+91 98450 11001", "region": "KA",
+                      "language": "en", "tier": "standard"},
+        "CUST-1002": {"id": "CUST-1002", "name": "Rahul Verma", "phone": "+91 98100 22002", "region": "DL",
+                      "language": "hi", "tier": "standard"},
+        "CUST-1003": {"id": "CUST-1003", "name": "Anita Desai", "phone": "+91 99200 33003", "region": "MH",
+                      "language": "en", "tier": "priority"},
+        "CUST-1004": {"id": "CUST-1004", "name": "Vikram Rao", "phone": "+91 90000 44004", "region": "TN",
+                      "language": "en", "tier": "standard"},
+    }
+    b.orders = {
+        "ORD-2041": {"id": "ORD-2041", "customer_id": "CUST-1001", "model": "Volt S Long Range", "colour": "Pearl White",
+                     "status": "delayed", "promised_date": "2026-11-20", "current_eta": "2026-12-18",
+                     "delay_reason": "battery pack shipment held at port; vehicle allocated, awaiting final assembly",
+                     "dealer": "Indiranagar, Bengaluru", "delay_notifications_sent": 0, "booking_amount_paid": True},
+        "ORD-2042": {"id": "ORD-2042", "customer_id": "CUST-1002", "model": "Volt X", "colour": "Graphite",
+                     "status": "in_transit", "promised_date": "2026-12-10", "current_eta": "2026-12-10",
+                     "delay_reason": None, "dealer": "Saket, New Delhi", "delay_notifications_sent": 0,
+                     "booking_amount_paid": True},
+    }
+    b.vehicles = {
+        "MA1VS26EV00012345": {"vin": "MA1VS26EV00012345", "customer_id": "CUST-1003", "model": "Volt S",
+                              "delivered": "2025-03-14", "odometer_km": 18400},
+        "MA1VX26EV00067890": {"vin": "MA1VX26EV00067890", "customer_id": "CUST-1004", "model": "Volt X",
+                              "delivered": "2024-08-02", "odometer_km": 41200},
+    }
+    b.chargers = {
+        "CHG-7701": {"id": "CHG-7701", "customer_id": "CUST-1003", "type": "7.4 kW home wallbox", "status": "faulted",
+                     "fault": {"code": "E-07", "description": "lost connection to the vehicle during the handshake",
+                               "remote_reset_safe": True, "safety": False},
+                     "firmware": "3.2.1", "last_session": "2026-12-07T22:10:00+05:30"},
+        "CHG-7702": {"id": "CHG-7702", "customer_id": "CUST-1004", "type": "7.4 kW home wallbox", "status": "faulted",
+                     "fault": {"code": "E-21", "description": "ground fault / earth leakage detected",
+                               "remote_reset_safe": False, "safety": True},
+                     "firmware": "3.2.1", "last_session": "2026-12-07T19:40:00+05:30"},
+    }
+    b.incidents = [
+        {"id": "INC-88", "service": "remote climate and lock", "region": "KA", "status": "investigating",
+         "summary": "Remote commands time out for some vehicles in Karnataka", "workaround": "Use the key card or the "
+         "vehicle screen; app commands will recover automatically", "eta_fix": "2026-12-08T18:00:00+05:30"},
+    ]
+    b.warranty_claims = {
+        "WC-311": {"id": "WC-311", "customer_id": "CUST-1004", "vin": "MA1VX26EV00067890",
+                   "part": "rear suspension arm", "status": "rejected", "reason": "damage assessed as impact damage",
+                   "filed": "2026-11-28", "appealable_until": "2026-12-28"},
+    }
+    return copy.deepcopy(b)
+
+
+WARRANTY_TERMS = {
+    "vehicle": "3 years or 100,000 km, whichever comes first",
+    "battery_and_drive_unit": "8 years or 160,000 km, 70% capacity retention",
+    "home_charger": "2 years",
+    "exclusions": "impact damage, unauthorised modifications, commercial use",
+}

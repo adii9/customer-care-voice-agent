@@ -1,0 +1,95 @@
+"""The HTTP API with a scripted model: text channel end to end, then the console sees the handover."""
+
+import asyncio
+
+import httpx
+import pytest
+from pydantic import SecretStr
+
+from app.care.conversation import CareDeps
+from app.care.store import MemoryStore
+from app.config import Settings
+from app.main import create_app
+from tests.conftest import fixed_summary
+from tests.fake_chat import ScriptedChatModel, tool_reply
+
+
+def make_app(scripts, *, token=""):
+    store = MemoryStore()
+    settings = Settings(_env_file=None, anthropic_api_key=SecretStr("x"), console_token=SecretStr(token),
+                        static_dir="/nonexistent")
+
+    def deps():
+        return CareDeps(chat_model=ScriptedChatModel(script=scripts.pop(0)), store=store, summarize=fixed_summary)
+
+    return create_app(settings=settings, store=store, deps_factory=deps), store
+
+
+@pytest.fixture
+def client_for():
+    def make(app):
+        return httpx.AsyncClient(transport=httpx.ASGITransport(app=app, client=("127.0.0.1", 5000)),
+                                 base_url="http://test")
+    return make
+
+
+async def test_text_journey_to_handover_and_console(client_for):
+    app, store = make_app([[
+        tool_reply("find_customer", {"reference": "ORD-2041"}),
+        tool_reply("get_order_status", {"order_id": "ORD-2041"}),
+        "Your car is now due on the eighteenth of December. I'm sorry for the wait.",
+        tool_reply("escalate_to_human", {"reason": "Wants compensation for delay", "priority": "high"},
+                   text="Compensation is decided by a specialist; I'm connecting you now."),
+    ]])
+    async with client_for(app) as c:
+        start = (await c.post("/api/text/sessions")).json()
+        assert "Volt Motors" in start["reply"]
+        sid = start["session_id"]
+        r1 = (await c.post(f"/api/text/sessions/{sid}/turns", json={"text": "Where is my car? Order 2041"})).json()
+        assert r1["case"]["customer"]["name"] == "Priya Sharma" and not r1["ended"]
+        r2 = (await c.post(f"/api/text/sessions/{sid}/turns", json={"text": "I want compensation"})).json()
+        assert r2["ended"] and r2["handover_id"]
+        await asyncio.sleep(0)
+        handovers = (await c.get("/api/console/handovers")).json()
+        assert handovers[0]["id"] == r2["handover_id"] and handovers[0]["priority"] == "high"
+        claimed = (await c.post(f"/api/console/handovers/{r2['handover_id']}/claim", json={"agent": "Meera"})).json()
+        assert claimed["status"] == "claimed" and claimed["claimed_by"] == "Meera"
+        assert (await c.post(f"/api/text/sessions/{sid}/turns", json={"text": "hello?"})).status_code == 404
+
+
+async def test_console_requires_token_when_set(client_for):
+    app, _ = make_app([], token="s3cret")
+    async with client_for(app) as c:
+        assert (await c.get("/api/console/handovers")).status_code == 401
+        ok = await c.get("/api/console/handovers", headers={"Authorization": "Bearer s3cret"})
+        assert ok.status_code == 200
+
+
+async def test_console_is_local_only_without_token():
+    app, _ = make_app([])
+    transport = httpx.ASGITransport(app=app, client=("203.0.113.9", 5000))
+    async with httpx.AsyncClient(transport=transport, base_url="http://test") as c:
+        assert (await c.get("/api/console/handovers")).status_code == 401
+
+
+async def test_text_input_is_bounded(client_for):
+    app, _ = make_app([["Hi"]])
+    async with client_for(app) as c:
+        sid = (await c.post("/api/text/sessions")).json()["session_id"]
+        r = await c.post(f"/api/text/sessions/{sid}/turns", json={"text": "x" * 5000})
+        assert r.status_code == 422
+
+
+async def test_model_failure_hands_over(client_for):
+    app, store = make_app([[RuntimeError("API down")]])
+    async with client_for(app) as c:
+        sid = (await c.post("/api/text/sessions")).json()["session_id"]
+        r = (await c.post(f"/api/text/sessions/{sid}/turns", json={"text": "My charger is broken"})).json()
+        assert r["ended"] and "specialist" in r["reply"]
+        assert r["case"]["escalation"]["requested_by"] == "fallback"
+
+
+async def test_health(client_for):
+    app, _ = make_app([])
+    async with client_for(app) as c:
+        assert (await c.get("/api/health")).json()["ok"] is True
