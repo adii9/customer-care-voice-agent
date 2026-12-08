@@ -26,7 +26,7 @@ cd enterprise && uv run pytest -q && uv run ruff check .             # enterpris
 cd web && npm ci && npm run build                                    # type-check + build
 scripts/check.sh            # all of the above, only for the parts you changed (what pre-push and the hooks run)
 uv run pytest -m live       # real Claude calls; needs ANTHROPIC_API_KEY in server/.env; a person runs these
-docker compose up --build   # whole stack; caller page on :8010, console on :8010/console
+docker compose up --build   # whole stack; caller page on :8000, console on :8000/console
 ```
 
 ## Rules
