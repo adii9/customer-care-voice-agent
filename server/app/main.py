@@ -27,12 +27,13 @@ def configure_logging(level: str) -> None:
 
 
 def create_app(*, settings: Settings, store: Store, deps_factory, run_call=None, webrtc_handler=None,
-               kokoro=None) -> FastAPI:
+               kokoro=None, whisper=None) -> FastAPI:
     """deps_factory() -> CareDeps for a new conversation (tests inject fake models)."""
     app = FastAPI(title="Customer care voice agent", docs_url="/api/docs", openapi_url="/api/openapi.json")
     app.state.settings = settings
     app.state.store = store
     app.state.kokoro = kokoro
+    app.state.whisper = whisper
     app.state.run_call = run_call
     app.state.webrtc_handler = webrtc_handler
     app.state.active_calls = 0
@@ -85,7 +86,7 @@ def build_real_app() -> FastAPI:
 
     from app.orchestration.model import make_chat_model
     from app.voice.pipeline import run_call
-    from app.voice.speech import load_kokoro
+    from app.voice.speech import load_kokoro, load_whisper
 
     agent_model = make_chat_model(settings, settings.agent_model)
     analyst_model = make_chat_model(settings, settings.analyst_model, max_tokens=300, streaming=False)
@@ -99,9 +100,10 @@ def build_real_app() -> FastAPI:
         return CareDeps(chat_model=agent_model, store=store, classify=classify, summarize=summarize,
                         languages=settings.languages, default_language=settings.default_language)
 
-    kokoro = load_kokoro() if settings.tts_provider == "kokoro" else None
+    kokoro = load_kokoro(settings.languages) if settings.tts_provider == "kokoro" else None
+    whisper = load_whisper(settings) if settings.stt_provider == "whisper" else None
     return create_app(
-        settings=settings, store=store, deps_factory=deps, run_call=run_call, kokoro=kokoro,
+        settings=settings, store=store, deps_factory=deps, run_call=run_call, kokoro=kokoro, whisper=whisper,
         webrtc_handler=SmallWebRTCRequestHandler(ice_servers=ice_servers(settings, RTCIceServer) or None),
     )
 

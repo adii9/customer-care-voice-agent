@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "First-contact voice agent for vehicle customer complaints, with escalation and human handover"
 requires-python = ">=3.12,<3.13"
 dependencies = [
-  "pipecat-ai[anthropic,deepgram,kokoro,webrtc]==1.15.0",
+  "pipecat-ai[anthropic,deepgram,kokoro,webrtc,whisper]==1.15.0",
   "fastapi>=0.115",
   "uvicorn[standard]>=0.30",
   "pydantic-settings>=2.4",

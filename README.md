@@ -1,12 +1,12 @@
 # Customer-care voice agent
 
-A first-contact voice agent for an electric-vehicle maker's customer care. It answers a caller in English or Hindi,
-works out the complaint (delayed delivery, charging problem, app / connected-services fault, warranty or service
+A first-contact voice agent for an electric-vehicle maker's customer care. It answers a caller in English, works
+out the complaint (delayed delivery, charging problem, app / connected-services fault, warranty or service
 dispute), looks things up and takes safe actions, and hands the caller to a human specialist with a concise summary
 when it shouldn't continue on its own: safety risks, legal threats, refund or compensation requests, a caller who asks
 for a person or is very upset, or when it isn't confident it understands.
 
-- **Speech in:** Deepgram Nova-3 streaming (en-IN + Hindi code-switching)
+- **Speech in:** local Whisper (faster-whisper `base.en`, CPU, baked into the image); Deepgram Nova-3 streaming optional
 - **Reasoning:** Claude API (Haiku 5.5 for the live agent and the analyst, Sonnet 5.5 for handover notes)
 - **Speech out:** Kokoro, an open-weight 82M TTS model running locally on CPU (Deepgram Aura optional)
 - **Media loop:** Pipecat (WebRTC, Silero VAD, Smart Turn end-of-turn detection, barge-in, streaming TTS)
@@ -29,7 +29,6 @@ live; the **Agent console** (`/console`) shows handovers as they arrive. The moc
 | "Remote climate isn't working in the app, order 2041." | Finds the open incident in Karnataka, explains the workaround and expected fix time. |
 | "My suspension warranty claim was rejected, number 90000 44004." | Explains claim WC-311 (rejected as impact damage) and the appeal window; hands over if you dispute it. |
 | "I want a refund" · "Let me talk to a manager" · "I'll send a legal notice" | **Handover** with the right priority and a summary; the agent never promises money. |
-| "मेरी गाड़ी की डिलीवरी में देरी हो रही है" | Same flows in Hindi. |
 
 ![Agent console](docs/screenshots/agent-console.png)
 
@@ -39,11 +38,13 @@ promised, and the full transcript.
 
 ## Run it
 
-You need two API keys: [Anthropic](https://console.anthropic.com/) (Claude) and [Deepgram](https://console.deepgram.com/)
-(speech-to-text; the free credit is plenty). Keys go in `server/.env`, which is git-ignored. **No key is ever committed.**
+You need one API key: [Anthropic](https://console.anthropic.com/) (Claude). Speech-to-text (Whisper) and
+text-to-speech (Kokoro) run locally in the container. A [Deepgram](https://console.deepgram.com/) key is only needed if
+you switch to its streaming STT (`STT_PROVIDER=deepgram`) for lower latency. Keys go in `server/.env`, which is
+git-ignored. **No key is ever committed.**
 
 ```bash
-cp server/.env.example server/.env    # then fill in ANTHROPIC_API_KEY and DEEPGRAM_API_KEY
+cp server/.env.example server/.env    # then fill in ANTHROPIC_API_KEY
 ```
 
 ### Option A: Docker (recommended)
@@ -53,7 +54,7 @@ docker compose up --build
 ```
 
 Open <http://localhost:8000> (caller) and <http://localhost:8000/console> (agent console). The first build takes a few
-minutes (it bakes the ~330 MB Kokoro model into the image so containers start in seconds). The microphone works on
+minutes (it bakes the Kokoro (~330 MB) and Whisper `base.en` (~145 MB) models into the image so containers start in seconds). The microphone works on
 `localhost`; from another machine you need HTTPS (see the AWS deploy).
 
 The compose file uses host networking because WebRTC audio travels over UDP on random ports. On Linux that just works.
@@ -70,7 +71,8 @@ cd web && npm install && npm run dev                    # pages on http://localh
 ```
 
 The server checks its configuration at startup and exits with a clear message if a key is missing. The first start
-downloads Kokoro (~330 MB, cached in `~/.cache/pipecat`).
+downloads Kokoro (~330 MB, cached in `~/.cache/pipecat`) and Whisper `base.en` (~145 MB, cached in
+`~/.cache/huggingface`).
 
 ### Without a microphone: the text channel
 
@@ -90,17 +92,17 @@ API docs: <http://localhost:8000/api/docs>.
 
 ```bash
 cd server
-uv run pytest            # 121 tests, no network: a scripted model drives the real graph, tools, guard and handover
+uv run pytest            # 127 tests, no network: a scripted model drives the real graph, tools, guard and handover
 uv run pytest -m live    # 2 short conversations against the real Claude API (needs ANTHROPIC_API_KEY)
 uv run ruff check .
 ```
 
 What they cover:
 - `tests/test_journeys.py`: end-to-end complaint journeys (delivery delay resolved with a callback; safe and unsafe
-  charger resets; refund, legal, Hindi "talk to a person", repeated frustration; summary-model failure falls back to
+  charger resets; refund, legal, "talk to a person", repeated frustration; summary-model failure falls back to
   a rules summary; account data only after identification; other customers' orders never shown; prompt injection and
   card numbers flagged).
-- `tests/test_policy.py`: every escalation rule (English, Hindi, Hinglish), abuse/low-confidence/unclear-speech
+- `tests/test_policy.py`: every escalation rule, abuse/low-confidence/unclear-speech
   counters, PII masking.
 - `tests/test_voice_brain.py`: the Pipecat brain wired to the conversation exactly as the voice pipeline does.
 - `tests/test_api.py`: text channel → handover → console list/claim, console auth, input limits, model outage →
@@ -115,10 +117,11 @@ All settings are environment variables (`server/.env` locally, the ECS task defi
 
 | Setting | Default | |
 |---|---|---|
-| `ANTHROPIC_API_KEY`, `DEEPGRAM_API_KEY` | (required) | |
+| `ANTHROPIC_API_KEY` | (required) | the only key needed |
+| `STT_PROVIDER` | `whisper` | or `deepgram` (streaming, lower latency; needs `DEEPGRAM_API_KEY`) |
+| `WHISPER_MODEL`, `WHISPER_COMPUTE_TYPE` | `base.en`, `int8` | `small.en` is more accurate, roughly 3x slower on CPU |
 | `AGENT_MODEL` / `ANALYST_MODEL` / `SUMMARY_MODEL` | `claude-haiku-5-5` / `claude-haiku-5-5` / `claude-sonnet-5-5` | |
-| `TTS_PROVIDER` | `kokoro` | or `deepgram` (Aura, hosted) |
-| `LANGUAGES` | `["en","hi"]` | |
+| `TTS_PROVIDER` | `kokoro` | or `deepgram` (Aura, hosted; needs `DEEPGRAM_API_KEY`) |
 | `STORE_BACKEND` | `memory` | `aws` = DynamoDB + SQS |
 | `CONSOLE_TOKEN` | empty | required in production; without it the console only answers on localhost |
 | `MAX_CONCURRENT_CALLS`, `MAX_CALL_MINUTES` | `4`, `10` | |
@@ -145,7 +148,7 @@ server/app/
     session.py       the case record
     store.py         memory or DynamoDB + SQS
   orchestration/   LangGraph agent ↔ tools loop and the Pipecat brain processor (reused core)
-  voice/           Pipecat pipeline, Deepgram STT, Kokoro TTS, unclear-speech filter
+  voice/           Pipecat pipeline, Whisper/Deepgram STT, Kokoro TTS, unclear-speech filter
   api/             HTTP API (WebRTC offer, text channel, console, health)
 web/               caller page and agent console (TypeScript, Vite, Pipecat client)
 infra/terraform/   AWS deployment

@@ -55,7 +55,7 @@ def _rx(*words: str) -> re.Pattern:
     return re.compile(r"(?<!\w)(?:" + "|".join(words) + r")(?!\w)", re.IGNORECASE)
 
 
-# English plus common Hindi / Hinglish forms (Deepgram returns Hindi in Devanagari or Latin script).
+# English, plus a few common Hindi / Hinglish forms that callers mix into English.
 SAFETY = _rx(r"fire", r"on fire", r"smoke", r"smoking", r"burning smell", r"smell of burning", r"sparks?", r"sparking",
              r"electric shock", r"got a shock", r"shocked me", r"injur(?:y|ed|ies)", r"hurt", r"accident", r"crash(?:ed)?",
              r"brakes? (?:failed|not working|didn't work)", r"steering (?:locked|failed)", r"melt(?:ed|ing)",

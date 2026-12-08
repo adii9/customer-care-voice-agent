@@ -112,7 +112,7 @@ def demo_backend() -> Backend:
         "CUST-1001": {"id": "CUST-1001", "name": "Priya Sharma", "phone": "+91 98450 11001", "region": "KA",
                       "language": "en", "tier": "standard"},
         "CUST-1002": {"id": "CUST-1002", "name": "Rahul Verma", "phone": "+91 98100 22002", "region": "DL",
-                      "language": "hi", "tier": "standard"},
+                      "language": "en", "tier": "standard"},
         "CUST-1003": {"id": "CUST-1003", "name": "Anita Desai", "phone": "+91 99200 33003", "region": "MH",
                       "language": "en", "tier": "priority"},
         "CUST-1004": {"id": "CUST-1004", "name": "Vikram Rao", "phone": "+91 90000 44004", "region": "TN",

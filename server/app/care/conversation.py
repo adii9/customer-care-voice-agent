@@ -38,7 +38,7 @@ class CareDeps:
     store: Store
     classify: Classifier | None = None  # analyst; None disables it
     summarize: Summarizer | None = None  # handover narrative; None uses the rules summary
-    languages: Sequence[str] = ("en", "hi")
+    languages: Sequence[str] = ("en",)
     default_language: str = "en"
 
 

@@ -50,10 +50,10 @@ NODES = [
     ("console", 320, 660, 200, 80, "Agent console", "live handover queue (SSE), claim", "human"),
 
     ("rtc", *col(0)[:1], R1, CW, RH, "WebRTC transport", "audio in / out (aiortc)", "inner"),
-    ("stt", CX[1], R1, CW, RH, "Speech in", "Deepgram stream · Silero VAD · Smart Turn", "inner"),
+    ("stt", CX[1], R1, CW, RH, "Whisper STT (local)", "base.en, CPU · Silero VAD · Smart Turn", "inner"),
     ("guard", CX[2], R1, CW, RH, "Escalation guard", "rules on every turn: safety, legal, refund, human", "inner"),
     ("brain", CX[3], R1, CW, RH, "Agent (LangGraph)", "Claude ↔ tools loop · fillers · time-boxed", "inner"),
-    ("tts", CX[4], R1, CW, RH, "Kokoro TTS (local)", "open-weight, CPU · EN + HI · streaming", "inner"),
+    ("tts", CX[4], R1, CW, RH, "Kokoro TTS (local)", "open-weight, CPU · streaming", "inner"),
 
     ("api", CX[0], R2, CW, RH, "FastAPI", "offer · text channel · console API (token)", "inner"),
     ("mask", CX[1], R2, CW, RH, "PII masking", "phones, cards, VINs, email in logs", "inner"),
@@ -64,7 +64,7 @@ NODES = [
     ("resil", CX[0], R3, CX[1] + CW - CX[0], 70, "Resilience", "health check · 120 s drain · model timeouts · AI failure → handover", "inner"),
     ("case", CX[2], R3, CW, 70, "Case record", "customer, actions, promises, triggers", "inner"),
 
-    ("deepgram", 745, 112, 240, 72, "Deepgram STT", "Nova-3 streaming · en-IN + Hindi", "ext"),
+    ("deepgram", 745, 112, 240, 72, "Deepgram STT (optional)", "streaming, lower latency; audio leaves VPC", "ext"),
     ("claude", 1080, 112, 310, 72, "Claude API", "agent + analyst: Haiku 5.5 · handover note: Sonnet 5.5", "ext"),
     ("aura", 1420, 112, 220, 72, "Deepgram Aura (optional)", "hosted TTS instead of Kokoro", "ext"),
 
@@ -84,7 +84,7 @@ NODES = [
 ]
 
 
-LABEL_AT = {"2 · transcript": (865, 208), "3 · reply": (1235, 232), "5 · speech out": (870, 425),
+LABEL_AT = {"optional": (840, 208), "3 · reply": (1235, 232), "5 · speech out": (870, 425),
             "6 · escalate": (1235, 455), "4 · lookups": (1545, 515), "4": (1328, 470), "stream": (280, 582),
             "HTTPS": (282, 470), "1 · audio": (282, 352)}
 
@@ -107,8 +107,8 @@ EDGES = [
     ("alb", "r", "api", "l", "", "solid", []),
     ("phone", "r", "alb", "l", "stream", "dashed", [(280, 535), (280, 530)]),
     ("rtc", "r", "stt", "l", "", "solid", []),
-    ("stt", "t", "deepgram", "b", "2 · transcript", "solid", []),
-    ("stt", "r", "guard", "l", "", "solid", []),
+    ("stt", "t", "deepgram", "b", "optional", "dashed", []),
+    ("stt", "r", "guard", "l", "2", "solid", []),
     ("guard", "r", "brain", "l", "3", "solid", []),
     ("brain", "t", "claude", "b", "3 · reply", "solid", [(1235, 250), (1235, 184)]),
     ("brain", "r", "tts", "l", "5", "solid", []),

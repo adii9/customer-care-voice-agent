@@ -32,9 +32,9 @@ variable "max_count" {
 }
 
 variable "calls_per_task" {
-  description = "Concurrent calls one task carries (MAX_CONCURRENT_CALLS); 2 vCPU / 4 GB fits ~4 with local Kokoro"
+  description = "Concurrent calls per task (MAX_CONCURRENT_CALLS). Local Whisper + Kokoro are CPU-bound: ~3 on 2 vCPU"
   type        = number
-  default     = 4
+  default     = 3
 }
 
 variable "task_cpu" {

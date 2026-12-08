@@ -22,15 +22,18 @@ class Settings(BaseSettings):
     analyst_model: str = "claude-haiku-5-5"  # sentiment / intent / confidence beside each turn
     summary_model: str = "claude-sonnet-5-5"  # the handover note (off the hot path)
 
-    # Speech
-    stt_provider: Literal["deepgram"] = "deepgram"
+    # Speech. STT: local Whisper (faster-whisper, CPU, no key) or Deepgram (hosted, streaming, needs a key).
+    stt_provider: Literal["whisper", "deepgram"] = "whisper"
+    whisper_model: str = "base.en"  # English-only; small.en / distil-medium.en are more accurate and slower
+    whisper_compute_type: str = "int8"
+    whisper_cpu_threads: int = 0  # 0 = let CTranslate2 decide
     deepgram_api_key: SecretStr = SecretStr("")
     deepgram_model: str = "nova-3-general"
     tts_provider: Literal["kokoro", "deepgram"] = "kokoro"
     kokoro_voice_en: str = "af_heart"
     kokoro_voice_hi: str = "hf_alpha"
     deepgram_tts_voice: str = "aura-2-asteria-en"
-    languages: list[str] = ["en", "hi"]
+    languages: list[str] = ["en"]
     default_language: str = "en"
 
     # Calls
@@ -68,7 +71,7 @@ def check_startup_config(s: Settings, *, voice: bool = True) -> None:
     if not s.anthropic_api_key.get_secret_value():
         problems.append("ANTHROPIC_API_KEY is not set")
     if voice and s.stt_provider == "deepgram" and not s.deepgram_api_key.get_secret_value():
-        problems.append("DEEPGRAM_API_KEY is not set (needed for speech-to-text)")
+        problems.append("STT_PROVIDER=deepgram needs DEEPGRAM_API_KEY (or use the default STT_PROVIDER=whisper)")
     if voice and s.tts_provider == "deepgram" and not s.deepgram_api_key.get_secret_value():
         problems.append("TTS_PROVIDER=deepgram needs DEEPGRAM_API_KEY")
     if s.store_backend == "aws" and not s.dynamodb_table:

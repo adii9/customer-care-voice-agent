@@ -9,7 +9,8 @@ project of mine, which was also built with AI assistance. It was copied in witho
 everything unrelated (multi-tenant admin, outreach, telephony providers, databases).
 
 **What the human decided.**
-- Scope and stack: Claude API directly rather than Bedrock, Deepgram for speech-to-text, local Kokoro for speech, AWS
+- Scope and stack: Claude API directly rather than Bedrock, local Kokoro for speech, then (mid-build) English only with local
+  Whisper instead of Deepgram for speech-to-text so only the Anthropic key is needed, AWS
   only for deployment, reuse of the existing voice core, a public repository.
 - The plan (extract the core, build the complaint domain, escalation and handover, then tests, Docker/AWS and docs),
   reviewed before work started.
@@ -25,11 +26,13 @@ everything unrelated (multi-tenant admin, outreach, telephony providers, databas
   brain wiring.
 
 **How the output was checked.**
-- 121 automated tests pass with no network (`uv run pytest`); `ruff` is clean; the web build type-checks.
+- 127 automated tests pass with no network (`uv run pytest`); `ruff` is clean; the web build type-checks.
 - The Docker image was built and started, and the health, page and text-channel endpoints were exercised against it.
 - `terraform validate` passes. The stack has not been applied to an AWS account from this repository.
 - The architecture diagram is generated from code and was rendered and visually checked.
-- Live calls with real Claude and Deepgram keys: run by the human before submission (`uv run pytest -m live` plus the
+- Not verified in the build sandbox, which could not reach Hugging Face: downloading the Whisper model and real
+  transcription (tests use a stand-in model). The image's bake step and the first real call check it.
+- Live calls with a real Claude key: run by the human before submission (`uv run pytest -m live` plus the
   demo scenarios in the README).
 
 **Where AI needed correcting.** Diagram layout took several iterations (crossing edges, overlapping labels); the first

@@ -149,12 +149,11 @@ async def test_card_numbers_are_flagged(make_conv):
     assert "[POLICY — sensitive data]" in sent_text(conv.model)
 
 
-async def test_human_request_in_hindi_is_escalated(make_conv):
-    conv = make_conv(["जी, मैं समझ सकती हूँ।"])
-    reply = await conv.text_turn("मुझे किसी इंसान से बात करनी है")
+async def test_human_request_is_escalated(make_conv):
+    conv = make_conv(["Of course, I understand."])
+    reply = await conv.text_turn("Can I please talk to a real person?")
     assert conv.session.escalation is not None and conv.session.escalation.requested_by == "policy"
-    assert "स्पेशलिस्ट" in reply  # the handover line follows the agent's language
-
+    assert "specialist" in reply
 
 async def test_two_very_negative_reads_escalate(make_conv):
     classify = analyst_reads({"sentiment": -0.8, "frustration": "high", "category": "connected_services"},

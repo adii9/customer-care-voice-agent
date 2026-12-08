@@ -1,4 +1,5 @@
-"""One voice call: browser audio (WebRTC) → Deepgram STT → policy/brain (Claude via LangGraph) → TTS → browser.
+"""One voice call: browser audio (WebRTC) → STT (local Whisper or Deepgram) → policy/brain (Claude via LangGraph)
+→ TTS (local Kokoro) → browser.
 
     transport.in → STT → unclear-speech filter → user aggregator (VAD + Smart Turn) → LangGraphBrain
                  → TTS → transport.out → speech watcher → assistant aggregator
@@ -90,13 +91,14 @@ def build_user_params() -> LLMUserAggregatorParams:
     )
 
 
-async def run_call(*, connection, conv: CareConversation, settings: Settings, kokoro,
+async def run_call(*, connection, conv: CareConversation, settings: Settings, kokoro, whisper=None,
                    on_finished: Callable[[str], None]) -> None:
     with logger.contextualize(call_id=conv.session.id):
-        await _run_call(connection=connection, conv=conv, settings=settings, kokoro=kokoro, on_finished=on_finished)
+        await _run_call(connection=connection, conv=conv, settings=settings, kokoro=kokoro, whisper=whisper,
+                        on_finished=on_finished)
 
 
-async def _run_call(*, connection, conv: CareConversation, settings: Settings, kokoro,
+async def _run_call(*, connection, conv: CareConversation, settings: Settings, kokoro, whisper,
                     on_finished: Callable[[str], None]) -> None:
     state = {"end_reason": "disconnected", "greeted": False, "ending": False, "brain_failures": 0}
     worker: PipelineWorker | None = None
@@ -135,7 +137,7 @@ async def _run_call(*, connection, conv: CareConversation, settings: Settings, k
                            turn_notes=conv.notes_for_turn, on_turn_done=on_turn_done,
                            on_turn_cancelled=on_turn_cancelled, languages=conv.deps.languages,
                            default_language=conv.deps.default_language)
-    stt = make_stt(settings)
+    stt = make_stt(settings, whisper=whisper)
     tts = make_tts(settings, kokoro=kokoro)
     unclear = UnclearSpeechFilter(current_language=conv.language, on_unclear=conv.unclear_speech)
     transport = SmallWebRTCTransport(webrtc_connection=connection,

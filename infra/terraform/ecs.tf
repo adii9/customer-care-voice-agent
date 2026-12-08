@@ -43,13 +43,13 @@ resource "aws_ecs_task_definition" "app" {
       { name = "DYNAMODB_TABLE", value = aws_dynamodb_table.cases.name },
       { name = "HANDOVER_QUEUE_URL", value = aws_sqs_queue.handovers.url },
       { name = "MAX_CONCURRENT_CALLS", value = tostring(var.calls_per_task) },
+      { name = "STT_PROVIDER", value = "whisper" }, # local; set "deepgram" and add a DEEPGRAM_API_KEY secret to offload STT
       { name = "TRUSTED_PROXY_HOPS", value = "1" },
       { name = "WEBRTC_ICE_SERVERS", value = jsonencode(var.ice_servers) },
       { name = "CORS_ORIGINS", value = "[]" },
     ]
     secrets = [
       { name = "ANTHROPIC_API_KEY", valueFrom = aws_secretsmanager_secret.keys["anthropic-api-key"].arn },
-      { name = "DEEPGRAM_API_KEY", valueFrom = aws_secretsmanager_secret.keys["deepgram-api-key"].arn },
       { name = "CONSOLE_TOKEN", valueFrom = aws_secretsmanager_secret.keys["console-token"].arn },
       { name = "TURN_CREDENTIAL", valueFrom = aws_secretsmanager_secret.keys["turn-credential"].arn },
     ]

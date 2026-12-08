@@ -32,7 +32,7 @@ docker build -t $REPO:$(git rev-parse --short HEAD) ../.. && docker push $REPO:$
 terraform apply
 
 # 3. Secret values (never in Terraform state or git)
-for s in anthropic-api-key deepgram-api-key console-token turn-credential; do
+for s in anthropic-api-key console-token turn-credential; do
   aws secretsmanager put-secret-value --secret-id care-agent/$s --secret-string "<value>"
 done
 aws ecs update-service --cluster care-agent --service care-agent --force-new-deployment
@@ -46,7 +46,9 @@ Then open `https://<your-host>/` and `https://<your-host>/console` (enter the co
 
 - Deploys: new image tag → `terraform apply`. The service keeps 100% healthy capacity during a deploy, rolls back
   automatically on failure, and drains old tasks for 120 s so live calls finish.
-- Scaling: `calls_per_task` (default 4) sets `MAX_CONCURRENT_CALLS`; autoscaling targets 55% CPU between
+- Speech runs locally in the task (Whisper STT, Kokoro TTS), so no speech API key is needed. To offload STT to
+  Deepgram, set `STT_PROVIDER=deepgram` in `ecs.tf` and add a `DEEPGRAM_API_KEY` secret.
+- Scaling: `calls_per_task` (default 3) sets `MAX_CONCURRENT_CALLS`; autoscaling targets 55% CPU between
   `desired_count` and `max_count`.
 - Remote state: uncomment the S3 backend in `main.tf`.
 - Cost drivers: NAT gateways (2), Fargate tasks (2 × 2 vCPU/4 GB minimum), ALB, WAF; DynamoDB/SQS are pay per request.

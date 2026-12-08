@@ -111,7 +111,7 @@ def build_router() -> APIRouter:
         async def run(connection):
             try:
                 await st.run_call(connection=connection, conv=conv, settings=st.settings, kokoro=st.kokoro,
-                                  on_finished=on_finished)
+                                  whisper=st.whisper, on_finished=on_finished)
             except Exception:
                 logger.exception(f"call {conv.session.id} failed to start")
                 on_finished("error")

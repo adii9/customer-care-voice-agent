@@ -1,6 +1,9 @@
-"""Speech services: Deepgram streaming STT, and Kokoro (local, open-weight) or Deepgram Aura TTS.
+"""Speech services. STT: local Whisper (default, no key) or Deepgram streaming. TTS: local Kokoro (default) or
+Deepgram Aura.
 
-Each sits behind Pipecat's STTService / TTSService interface, so swapping a provider is a change here only.
+Each sits behind Pipecat's STTService / TTSService interface, so swapping a provider is a setting, not a code change.
+The local models are loaded once per process and shared by every call (loading per call would cost seconds and
+hundreds of MB each time).
 """
 
 from pipecat.services.stt_service import STTService
@@ -13,7 +16,14 @@ from app.config import Settings
 DEEPGRAM_ENDPOINTING_MS = 100
 
 
-def make_stt(settings: Settings) -> STTService:
+def make_stt(settings: Settings, *, whisper=None) -> STTService:
+    if settings.stt_provider == "whisper":
+        if whisper is None:
+            raise RuntimeError("STT_PROVIDER=whisper but the Whisper model was not loaded at startup")
+        from app.voice.stt import SharedWhisperSTT
+
+        return SharedWhisperSTT(whisper, model_name=settings.whisper_model)
+
     from pipecat.services.deepgram.stt import DeepgramSTTService
 
     if {"en", "hi"} <= set(settings.languages):
@@ -43,9 +53,24 @@ def make_tts(settings: Settings, *, kokoro) -> TTSService:
                               settings=DeepgramTTSService.Settings(voice=settings.deepgram_tts_voice))
 
 
-def load_kokoro():
+def load_whisper(settings: Settings):
+    """Load and warm up faster-whisper once per process (base.en ~145 MB, downloaded from Hugging Face on first run
+    and cached; the Docker image bakes it in)."""
+    import numpy as np
+    from faster_whisper import WhisperModel
+    from loguru import logger
+
+    model = WhisperModel(settings.whisper_model, device="cpu", compute_type=settings.whisper_compute_type,
+                         cpu_threads=settings.whisper_cpu_threads, num_workers=max(1, settings.max_concurrent_calls))
+    segments, _ = model.transcribe(np.zeros(16000, dtype=np.float32), language="en")
+    list(segments)
+    logger.info(f"Whisper {settings.whisper_model} loaded and warmed up")
+    return model
+
+
+def load_kokoro(languages=("en",)):
     """Load and warm up Kokoro once per process (~330 MB, downloaded on first run and cached), so the first call
-    isn't slow. Both language paths are warmed: English and Hindi use different phonemizers."""
+    isn't slow."""
     from kokoro_onnx import Kokoro
     from loguru import logger
     from pipecat.services.kokoro.tts import KOKORO_CACHE_DIR, _ensure_model_files
@@ -55,6 +80,7 @@ def load_kokoro():
     _ensure_model_files(model_file, voices_file)
     model = Kokoro(str(model_file), str(voices_file))
     model.create("Hello.", voice="af_heart", lang="en-us")
-    model.create("नमस्ते।", voice="hf_alpha", lang="hi")
+    if "hi" in languages:
+        model.create("नमस्ते।", voice="hf_alpha", lang="hi")
     logger.info("Kokoro loaded and warmed up")
     return model
