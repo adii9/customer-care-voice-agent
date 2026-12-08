@@ -58,3 +58,10 @@ async def test_token_required_when_configured():
         ok = await c.get("/v1/incidents", params={"region": "BY"}, headers={"Authorization": "Bearer s3cret"})
         assert ok.status_code == 200
         assert (await c.get("/health")).status_code == 200
+
+
+async def test_data_viewer_lists_records(api):
+    page = await api.get("/")
+    assert page.status_code == 200 and "Emma Clarke" in page.text and "ORD-2041" in page.text
+    data = (await api.get("/v1/admin/data")).json()
+    assert {"customers", "orders", "wallboxes", "warranty_claims"} <= data.keys()

@@ -69,8 +69,8 @@ cp server/.env.example server/.env    # then fill in ANTHROPIC_API_KEY
 docker compose up --build
 ```
 
-This starts two containers: `enterprise` (the mock BMW enterprise systems as a REST API on
-<http://localhost:8100>, OpenAPI docs at `/docs`) and `agent` (voice agent, caller page and console). Open
+This starts two containers: `enterprise` (the mock BMW enterprise systems and their data as a REST API on
+<http://localhost:8100>: every record as live tables at `/`, OpenAPI docs at `/docs`) and `agent` (voice agent, caller page and console). Open
 <http://localhost:8000> (caller) and <http://localhost:8000/console> (agent console). The first build takes a few
 minutes (it bakes the Kokoro (~330 MB) and Whisper `base.en` (~145 MB) models into the image so containers start in seconds). The microphone works on
 `localhost`; from another machine you need HTTPS (see the AWS deploy).

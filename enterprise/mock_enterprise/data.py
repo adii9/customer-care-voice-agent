@@ -12,11 +12,18 @@ registered phone number, order number, charger id or VIN.
 from __future__ import annotations
 
 import copy
+import os
 import re
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 
-TODAY = date(2026, 12, 8)  # fixed so demo answers and tests are stable
+# "Today" for the demo: the real date, so the story stays current whenever it is shown (DEMO_TODAY=YYYY-MM-DD pins it).
+TODAY = date.fromisoformat(os.environ["DEMO_TODAY"]) if os.environ.get("DEMO_TODAY") else date.today()
+
+
+def d(days: int) -> str:
+    """A date relative to today, as the systems store it."""
+    return (TODAY + timedelta(days=days)).isoformat()
 
 
 def _digits(text: str) -> str:
@@ -141,43 +148,43 @@ def demo_backend() -> Backend:
     }
     b.orders = {
         "ORD-2041": {"id": "ORD-2041", "customer_id": "CUST-1001", "model": "BMW X5 xDrive40i M Sport", "colour": "Mineral White",
-                     "status": "delayed", "promised_date": "2026-11-20", "current_eta": "2026-12-18",
+                     "status": "delayed", "promised_date": d(-1), "current_eta": d(9),
                      "delay_reason": "imported option package held at port; vehicle allocated, awaiting final fitment",
                      "dealer": "BMW dealer partner, München-Schwabing", "delay_notifications_sent": 0, "booking_amount_paid": True},
         "ORD-2042": {"id": "ORD-2042", "customer_id": "CUST-1002", "model": "BMW i4 eDrive40", "colour": "Brooklyn Grey",
-                     "status": "in_transit", "promised_date": "2026-12-10", "current_eta": "2026-12-10",
+                     "status": "in_transit", "promised_date": d(2), "current_eta": d(2),
                      "delay_reason": None, "dealer": "BMW dealer partner, Berlin-Charlottenburg", "delay_notifications_sent": 0,
                      "booking_amount_paid": True},
     }
     b.vehicles = {
         "WBY11CF02C0123456": {"vin": "WBY11CF02C0123456", "customer_id": "CUST-1003", "model": "BMW iX xDrive50",
-                              "powertrain": "electric", "delivered": "2025-03-14", "odometer_km": 18400,
+                              "powertrain": "electric", "delivered": d(-270), "odometer_km": 18400,
                               "service_package": "BMW Service Inclusive (demo: active until 2028-03-13)",
                               "next_service": "due in about 6,000 km (condition based)"},
         "WBA21EV03R0067890": {"vin": "WBA21EV03R0067890", "customer_id": "CUST-1004", "model": "BMW X5 xDrive50e",
-                              "powertrain": "plug-in hybrid", "delivered": "2024-08-02", "odometer_km": 41200,
+                              "powertrain": "plug-in hybrid", "delivered": d(-490), "odometer_km": 41200,
                               "service_package": None, "next_service": "overdue: engine oil service"},
     }
     b.chargers = {
         "CHG-7701": {"id": "CHG-7701", "customer_id": "CUST-1003", "type": "BMW Wallbox, 11 kW (home)", "status": "faulted",
                      "fault": {"code": "E-07", "description": "lost connection to the vehicle during the handshake",
                                "remote_reset_safe": True, "safety": False},
-                     "firmware": "3.2.1", "last_session": "2026-12-07T22:10:00+01:00"},
+                     "firmware": "3.2.1", "last_session": f"{d(-1)}T22:10:00+01:00"},
         "CHG-7702": {"id": "CHG-7702", "customer_id": "CUST-1004", "type": "BMW Wallbox, 11 kW (home)", "status": "faulted",
                      "fault": {"code": "E-21", "description": "ground fault / earth leakage detected",
                                "remote_reset_safe": False, "safety": True},
-                     "firmware": "3.2.1", "last_session": "2026-12-07T19:40:00+01:00"},
+                     "firmware": "3.2.1", "last_session": f"{d(-1)}T19:40:00+01:00"},
     }
     b.incidents = [
         {"id": "INC-88", "service": "My BMW app remote services (climatisation, lock)", "region": "BY",
          "status": "investigating", "summary": "Remote commands from the My BMW app time out for some vehicles in "
          "Bavaria", "workaround": "Use the key or the vehicle's own controls; app commands will recover "
-         "automatically", "eta_fix": "2026-12-08T18:00:00+01:00"},
+         "automatically", "eta_fix": f"{d(0)}T18:00:00+01:00"},
     ]
     b.warranty_claims = {
         "WC-311": {"id": "WC-311", "customer_id": "CUST-1004", "vin": "WBA21EV03R0067890",
                    "part": "rear suspension arm", "status": "rejected", "reason": "damage assessed as impact damage",
-                   "filed": "2026-11-28", "appealable_until": "2026-12-28"},
+                   "filed": d(-10), "appealable_until": d(20)},
     }
     return copy.deepcopy(b)
 

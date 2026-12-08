@@ -35,7 +35,7 @@ async def test_delivery_delay_resolved_with_callback(make_conv, store):
 
     s = conv.session
     assert s.customer["id"] == "CUST-1001"
-    assert any("28 days late" in a["summary"] for a in s.actions)
+    assert any("10 days late" in a["summary"] for a in s.actions)
     assert any(c.startswith("Callback CB-") for c in s.commitments)
     assert conv.control.end_requested and s.escalation is None
     await conv.finish("agent_ended")

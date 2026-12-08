@@ -1,16 +1,21 @@
 # Demo guide: the mock data and three calls to show
 
-All data lives in the mock enterprise service (`enterprise/mock_enterprise/data.py`). It is illustrative, not BMW
-data. The service resets to this data when it restarts, or on `POST /v1/admin/reset-demo`.
+All data lives in the mock enterprise service (`enterprise/mock_enterprise/data.py`), its own container. It is
+illustrative, not BMW data. Dates are relative to today (set `DEMO_TODAY=YYYY-MM-DD` to pin them). The service resets
+to this data when it restarts, or on `POST /v1/admin/reset-demo`.
+
+**See it live:** <http://localhost:8100/> shows every record as tables and refreshes every 5 seconds, so what the agent
+does during a call (a Wallbox reset, a booking, a callback) appears there. The same data is JSON at
+`/v1/admin/data`, and the API the agent uses is documented at <http://localhost:8100/docs>.
 
 ## What is in the mock systems
 
 | Customer | Phone (say it as) | Order | Vehicle | Wallbox | Other |
 |---|---|---|---|---|---|
-| Emma Clarke (CUST-1001), Bavaria | 0151 4501 1001 | **ORD-2041** BMW X5 xDrive40i, Mineral White. Promised 20 Nov, now due **18 Dec** (28 days late: option package held at port). Nobody told her. Dealer: München-Schwabing | none yet | none | Her region has an open **My BMW app outage** (INC-88: remote climatisation and lock time out; fix expected 8 Dec 18:00) |
-| James Wilson (CUST-1002), Berlin | 0170 1002 2002 | **ORD-2042** BMW i4 eDrive40, in transit, **on time** for 10 Dec. Dealer: Berlin-Charlottenburg | none yet | none | |
-| Sophie Turner (CUST-1003), Hamburg, priority tier | 0151 2330 3003 | none | BMW iX xDrive50 (electric), delivered Mar 2025, 18,400 km, Service Inclusive | **CHG-7701**: fault E-07 (lost handshake), **safe to reset remotely** | |
-| Oliver Bennett (CUST-1004), NRW | 0160 9440 4004 | none | BMW X5 xDrive50e (plug-in hybrid), delivered Aug 2024, 41,200 km, **oil service overdue** | **CHG-7702**: fault E-21 (earth leakage), **safety issue, no remote reset** | Warranty claim **WC-311** (rear suspension arm) **rejected** as impact damage; appeal until 28 Dec |
+| Emma Clarke (CUST-1001), Bavaria | 0151 4501 1001 | **ORD-2041** BMW X5 xDrive40i, Mineral White. Was due **yesterday**, now due **in 9 days** (option package held at port). Nobody told her. Dealer: München-Schwabing | none yet | none | Her region has an open **My BMW app outage** (INC-88: remote climatisation and lock time out; fix expected today 18:00) |
+| James Wilson (CUST-1002), Berlin | 0170 1002 2002 | **ORD-2042** BMW i4 eDrive40, in transit, **on time**, due in 2 days. Dealer: Berlin-Charlottenburg | none yet | none | |
+| Sophie Turner (CUST-1003), Hamburg, priority tier | 0151 2330 3003 | none | BMW iX xDrive50 (electric), delivered about 9 months ago, 18,400 km, Service Inclusive | **CHG-7701**: fault E-07 (lost handshake), **safe to reset remotely** | |
+| Oliver Bennett (CUST-1004), NRW | 0160 9440 4004 | none | BMW X5 xDrive50e (plug-in hybrid), delivered about 16 months ago, 41,200 km, **oil service overdue** | **CHG-7702**: fault E-21 (earth leakage), **safety issue, no remote reset** | Warranty claim **WC-311** (rear suspension arm) **rejected** as impact damage; appeal for another 20 days |
 
 Any one reference identifies the caller: the phone number, the order number, or the Wallbox id. An order number that
 belongs to someone else is "not on your account" (for example Sophie's phone plus order 2041).
@@ -19,7 +24,7 @@ belongs to someone else is "not on your account" (for example Sophie's phone plu
 
 **1. Delivery delay, resolved with a next step (intent, empathy, safe resolution).**
 "My new X5 still hasn't been delivered." → "The order number is 2041." → Lena identifies Emma, gives the new date
-(18 December) and the reason, apologises that nobody told her, and offers a delivery-team callback. Say yes. The
+(in 9 days) and the reason, apologises that nobody told her, and offers a delivery-team callback. Say yes. The
 case panel shows the lookups and the callback; no handover.
 
 **2. Refund demand, escalated with a handover (escalation, concise summary).**

@@ -17,9 +17,11 @@ import secrets
 from typing import Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.responses import HTMLResponse
 from pydantic import BaseModel, Field
 
 from mock_enterprise.data import TODAY, WARRANTY_TERMS, Backend, demo_backend
+from mock_enterprise.viewer import render_tables, snapshot
 
 
 class ServiceBookingIn(BaseModel):
@@ -119,6 +121,17 @@ def create_app(state: Backend | None = None, *, token: str | None = None) -> Fas
         if body.customer_id and body.customer_id not in b.customers:
             raise HTTPException(404, "customer not found")
         return once(request, idempotency_key, lambda: b.schedule_callback(body.customer_id, body.reason, body.window))
+
+    @app.get("/", response_class=HTMLResponse, include_in_schema=False)
+    async def data_viewer(b: Backend = Depends(db)):
+        """Read-only page of every record, refreshed every 5 s: shows what the agent can look up and what its actions
+        changed (resets, bookings, callbacks). Demo only; it is served on localhost in the compose file."""
+        return render_tables(b)
+
+    @app.get("/v1/admin/data", dependencies=v1)
+    async def data(b: Backend = Depends(db)):
+        """Every record as JSON (the same view as the page at /)."""
+        return snapshot(b)
 
     @app.post("/v1/admin/reset-demo", dependencies=v1)
     async def reset_demo(request: Request):

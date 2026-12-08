@@ -11,13 +11,15 @@ Errors: a 404 becomes None (not found / not on this account); a 409 becomes {"ok
 
 from __future__ import annotations
 
+import os
 import uuid
 from datetime import date
 from urllib.parse import quote
 
 import httpx
 
-TODAY = date(2026, 12, 8)  # the demo's fixed "today" (the mock service uses the same date)
+# The demo's "today": the real date (DEMO_TODAY=YYYY-MM-DD pins it; the mock service reads the same variable).
+TODAY = date.fromisoformat(os.environ["DEMO_TODAY"]) if os.environ.get("DEMO_TODAY") else date.today()
 
 
 class SystemsUnavailable(RuntimeError):
