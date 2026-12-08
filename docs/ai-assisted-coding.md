@@ -29,7 +29,7 @@ memory, the unclear-speech filter, the Kokoro TTS wrapper and their tests) was r
 project of mine, which was also built with AI assistance. It was copied in without its history and stripped of
 everything unrelated (multi-tenant admin, outreach, telephony providers, databases).
 
-**What the human decided:** scope and stack (Claude API in the prototype, Bedrock in the target; local Whisper and
+**What the human decided:** scope and stack (Claude API in the prototype, the BMW LLM API in production; local Whisper and
 Kokoro so only one key is needed; AWS; reuse of the voice core), and the plan (extract the core, build the complaint
 domain, escalation and handover, then tests, Docker/AWS and docs), reviewed before work started.
 

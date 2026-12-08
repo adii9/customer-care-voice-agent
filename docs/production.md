@@ -7,7 +7,7 @@ today is kept as [architecture-demo.png](architecture/architecture-demo.png). Bo
 
 In production, customers phone the BMW Customer Care number, the contact centre hands the call to the agent over SIP,
 and the agent runs in a private VPC that only the BMW network can reach. Speech uses Amazon Transcribe and Amazon
-Polly, and reasoning uses the BMW LLM API instead of Amazon Bedrock. The conversation core (guard, agent loop, tools,
+Polly, and reasoning uses the BMW LLM API. The conversation core (guard, agent loop, tools,
 analyst, handover) does not change; three seams do: the call transport, the speech providers and the LLM client.
 
 ## 1. What changes from the demo
@@ -17,7 +17,7 @@ analyst, handover) does not change; three seams do: the call transport, the spee
 | How callers reach it | Browser over the internet (WebRTC), through a TURN relay | Phone number on the contact centre, then SIP into the VPC |
 | Network | Public load balancer with WAF; NAT gateways for outbound calls | No internet gateway, no NAT, no public address. Joined to the BMW network through Transit Gateway. AWS services through VPC endpoints |
 | Speech to text | Local Whisper (or Deepgram / Sarvam) | Amazon Transcribe streaming, German and English |
-| Language model | Claude API (target was Amazon Bedrock) | BMW LLM API over the intranet |
+| Language model | Claude API | BMW LLM API over the intranet |
 | Text to speech | Local Kokoro (or Sarvam / Deepgram) | Amazon Polly neural voices, or a BMW LLM API speech endpoint if it offers one |
 | Enterprise systems | Mock REST service in its own container | BMW API gateway in front of CRM, orders, ConnectedDrive, warranty / dealer DMS, Wallbox telemetry |
 | Handover to a person | Agent console shows the queue; SQS message | Call goes back to the contact centre with a case id; the specialist gets the call and the summary on screen. The case is also written into the CRM |

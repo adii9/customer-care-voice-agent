@@ -1,4 +1,4 @@
-"""Demo deployment: what infra/terraform builds today (internet-facing browser demo, Claude via Bedrock as target).
+"""Demo deployment: what infra/terraform builds today (internet-facing browser demo, Claude API).
 
 Kept for reference; the production target is spec_production.py.
 """
@@ -62,7 +62,7 @@ NODES = [
     ("case", CX[2], R3, CW, 70, "Case record", "customer, actions, promises, triggers", "inner"),
 
     ("deepgram", 745, 112, 240, 72, "Amazon Transcribe", "streaming STT, en + de; audio stays in AWS EU", "ext"),
-    ("claude", 1010, 112, 300, 72, "Amazon Bedrock · Claude", "Haiku 5.5 agent + analyst · Sonnet 5.5 handover (prototype: Claude API)", "ext"),
+    ("claude", 1010, 112, 300, 72, "Claude API (prototype)", "Haiku 5.5 agent + analyst · Sonnet 5.5 handover · BMW LLM API in production", "ext"),
     ("aura", 1330, 112, 200, 72, "Amazon Polly", "neural voices, English + German", "ext"),
 
     ("gateway", 1610, 362, 250, 58, "API gateway", "OAuth scopes per tool · quotas · audit · idempotency", "edge"),

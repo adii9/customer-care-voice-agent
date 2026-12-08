@@ -14,14 +14,14 @@ for a person or is very upset, or when it isn't confident it understands.
 - **Speech in:** local Whisper (faster-whisper `base.en`, CPU, baked into the image) by default, so caller audio
   stays in the deployment. Hosted streaming STT (Deepgram Nova-3 or Sarvam) is opt-in
 - **Reasoning:** Claude (Haiku 5.5 for the live agent and the analyst, Sonnet 5.5 for handover notes); the prototype
-  calls the Claude API, the target architecture uses Amazon Bedrock in `eu-central-1`
+  calls the Claude API; in production reasoning goes through the BMW LLM API over the intranet
 - **Speech out:** Kokoro, an open-weight 82M model on CPU, by default. Hosted streaming TTS (Deepgram Aura-2 or
   Sarvam Bulbul) is opt-in
 - **Enterprise systems:** mock CRM, orders, Wallbox telemetry, connected services and warranty as a REST API in their
   own container (`enterprise/`), behind the same contract a gateway would expose
 - **Media loop:** Pipecat (WebRTC, Silero VAD, Smart Turn end-of-turn detection, barge-in, streaming TTS)
-- **Deployment:** Docker Compose (three containers: agent, enterprise API, PostgreSQL); AWS ECS Fargate in `eu-central-1` via Terraform (ALB + WAF,
-  Secrets Manager, DynamoDB, SQS, CloudWatch)
+- **Deployment:** Docker Compose (three containers: agent, enterprise API, PostgreSQL); a demo deployment on AWS ECS Fargate in `eu-central-1` via Terraform (ALB + WAF,
+  Secrets Manager, DynamoDB, SQS, CloudWatch); the production target is intranet only and behind a phone number
 
 ![Architecture](docs/architecture/architecture.png)
 
@@ -173,7 +173,7 @@ call then shows up in the project as one trace named **Voice call**: every calle
 its Claude calls and tool calls, the analyst's read beside each turn, any **Escalation** (reason, priority, triggers,
 who asked) and the **Handover summary**. The call's root run ends with the end reason, status, handover id and the
 transcript. Text-channel sessions trace one turn at a time; all traces carry `thread_id` = the session id, so
-LangSmith's Threads view groups a conversation. Without the key nothing is sent and nothing changes.
+LangSmith's Threads view groups a conversation. Without the key nothing is sent and nothing changes. In production the same traces go to Langfuse, self-hosted inside the BMW VPC.
 Leave `LANGSMITH_TRACING` unset: tracing is switched on by the key, and the app's own switch is what applies the PII
 masking.
 
@@ -212,8 +212,8 @@ docs/              design note, production architecture, diagrams (draw.io, PNG,
 - Backend systems are mocked (`enterprise/`), but behind the same kind of REST contract a gateway would expose:
   ownership enforced per customer, idempotent writes, bearer auth. Pointing `ENTERPRISE_API_URL` at real APIs is
   the integration step.
-- Browser calls only. Phone calls (Amazon Connect or Twilio/Exotel media streams into the same pipeline) are the next
-  step; the architecture shows where they plug in.
+- Browser calls only. In production the BMW Customer Care number on the contact centre transfers calls into the same
+  pipeline over SIP; the architecture diagram and [docs/production.md](docs/production.md) show how.
 - The handover is a queue entry plus a callback, not a live warm transfer: the browser call ends after the handover
   line. With telephony the same handover would ride along a warm transfer.
 - In-memory session state per task: a task restart drops calls in progress (the ALB drains for 120 s on deploys).

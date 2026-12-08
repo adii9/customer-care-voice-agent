@@ -54,7 +54,7 @@ It never blocks the reply; its read updates the case record and can trigger a ha
 | Decision | Why | Trade-off |
 |---|---|---|
 | Cascaded STT → LLM → TTS, not speech-to-speech | Each stage is inspectable (transcripts for guardrails and handover), swappable, and the guard can act on text before the model replies. | ~1-1.5 s per turn instead of ~0.5 s. Mitigated by streaming at every stage, fillers, and Haiku for the live turn. |
-| Claude via Amazon Bedrock in `eu-central-1` (target); Claude API in the prototype | Bedrock keeps prompts and transcripts in AWS EU, uses IAM roles instead of API keys and VPC endpoints instead of NAT egress, and adds Bedrock Guardrails as a second content filter. The prototype calls the Claude API so reviewers can run it with one key. | Bedrock model availability per region and quotas; the model id changes, the code path (LangChain chat model) does not. |
+| BMW LLM API over the intranet (production); Claude API in the prototype | The BMW LLM API keeps prompts and transcripts inside BMW's network under BMW's own model governance, with no public internet egress. The prototype calls the Claude API so reviewers can run it with one key. | Model choice and quotas depend on what the BMW LLM API offers; the endpoint changes, the code path (LangChain chat model) does not. |
 | Haiku 5.5 for the live agent, Sonnet 5.5 for handover notes | Time to first token matters most on a call; the handover note is off the hot path and benefits from the stronger model. | Haiku can be less nuanced; the deterministic guard covers the high-stakes cases regardless of model. |
 | Local speech by default; hosted Sarvam or Deepgram opt-in | Local Whisper and Kokoro keep caller audio inside the deployment and need no extra vendor. Measured locally: Sarvam reaches first audio in ~0.4 s vs ~2.4 s for Kokoro on CPU, and streams transcripts while the caller talks. | Local speech is slower and uses task CPU (fewer calls per task). Production target: Amazon Transcribe and Polly in-region, which are fast and stay in AWS EU. |
 | Kokoro local TTS as the fallback | No per-character cost, no extra vendor, runs on Fargate CPU. | ~2 GB image, CPU per call, ~2.4 s to first audio. Deepgram Aura is one setting away (`TTS_PROVIDER=deepgram`). |
@@ -143,7 +143,7 @@ prompt; policy notes carry a `[POLICY ...]` prefix the prompt explains. Injectio
 - One Fargate task (2 vCPU / 4 GB) carries `MAX_CONCURRENT_CALLS` (default 4; the Terraform sizes 3) even with local Whisper and Kokoro;
   beyond that the task answers 429 and autoscaling (CPU target 55%) adds tasks. With hosted STT/TTS the same task
   carries more calls.
-- Claude (Bedrock quotas in production) and any hosted speech provider are the external limits: request rate limits sized per expected concurrency; prompt caching keeps
+- The language model (BMW LLM API quotas in production) and any hosted speech provider are the external limits: request rate limits sized per expected concurrency; prompt caching keeps
   the long system prompt cheap and fast on every turn.
 - DynamoDB on-demand and SQS scale without tuning.
 
@@ -181,8 +181,8 @@ prompt; policy notes carry a `[POLICY ...]` prefix the prompt explains. Injectio
 - **At rest / retention:** DynamoDB, SQS, logs and secrets encrypted with a customer-managed KMS key; 30-day log
   retention; cases and transcripts expire through DynamoDB TTL (`RETENTION_DAYS`, default 90). Everything AWS stores
   stays in `eu-central-1` (Frankfurt), so personal data stays in the EU under GDPR. Default speech is local, so audio
-  never leaves the VPC. The target moves Claude to Amazon Bedrock in the same region, so prompts and transcripts stay
-  inside AWS under the existing AWS data processing terms, with IAM roles instead of API keys. Hosted speech is opt-in
+  never leaves the VPC. In production reasoning goes through the BMW LLM API over the intranet, so prompts and transcripts stay
+  inside BMW's network. Hosted speech is opt-in
   because it adds a processor of caller audio: Deepgram offers an EU endpoint; Sarvam hosts in India, which would
   need a transfer assessment and standard contractual clauses, so it is a demo option only.
 - **Caller identity:** today a registered phone number or order number identifies the caller. Production should add
@@ -191,13 +191,13 @@ prompt; policy notes carry a `[POLICY ...]` prefix the prompt explains. Injectio
 
 ## 9. What I'd do next
 
-1. Telephony: Amazon Connect (or Twilio/Exotel media streams) into the same pipeline, with the handover as a warm
-   transfer carrying the summary as contact attributes.
+1. Telephony: the BMW Customer Care number on the contact centre, transferred into the pipeline over SIP, with the
+   handover as a warm transfer carrying the summary ([production.md](production.md)).
 2. Real integrations behind the tool adapters, with per-tool circuit breakers.
 3. Console reading from DynamoDB Streams (multi-task), SSO for agents.
 4. An evaluation set of recorded/synthetic calls per complaint type, scored automatically (resolution, empathy, correct
    escalation) on every prompt or model change.
 5. Redis for cross-task rate limits and call admission.
 6. Switch the prototype's speech and model paths to the target: Amazon Transcribe and Polly (Pipecat has both
-   services) and Claude on Bedrock, then German as a second call language.
+   services) and the BMW LLM API, then German as a second call language.
 7. Step-up identity verification before account data, and autoscaling on active calls rather than CPU.
