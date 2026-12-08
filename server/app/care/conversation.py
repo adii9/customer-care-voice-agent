@@ -8,6 +8,7 @@ identical guardrails and handovers, which is also what lets the scripted tests c
 from __future__ import annotations
 
 import asyncio
+import re
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass, field
 
@@ -42,6 +43,22 @@ class CareDeps:
     systems: EnterpriseSystems | None = None  # enterprise systems API (CRM, orders, chargers, warranty)
     languages: Sequence[str] = ("en",)
     default_language: str = "en"
+
+
+_ORDER = re.compile(r"\b(?:ORD|order)[\s#:-]*(?:number\s*)?(?:is\s*)?(\d{4})\b", re.IGNORECASE)
+_CHARGER = re.compile(r"\bCHG[\s-]*(\d{4})\b", re.IGNORECASE)
+_PHONE = re.compile(r"\+?\d[\d\s().-]{8,18}\d")
+
+
+def spoken_reference(text: str) -> str | None:
+    """An order number, wallbox id or phone number in what the caller said (as a hint for the model to look up)."""
+    if m := _ORDER.search(text or ""):
+        return f"order ORD-{m.group(1)}"
+    if m := _CHARGER.search(text or ""):
+        return f"charger CHG-{m.group(1)}"
+    if (m := _PHONE.search(text or "")) and 10 <= sum(ch.isdigit() for ch in m.group(0)) <= 15:
+        return f"phone number {m.group(0).strip()}"
+    return None
 
 
 @dataclass
@@ -98,6 +115,9 @@ class CareConversation:
             self._last_checked = caller_text
             self.guard.check_utterance(caller_text)
         notes = self.guard.take_notes()
+        if self.session.customer is None and (ref := spoken_reference(caller_text)):
+            notes.append(f"[CONTEXT] The caller just gave a reference ({ref}). Call find_customer with it now, before "
+                         "you say anything else, and don't ask for another identifier.")
         a = self.session.assessment
         if a.frustration in ("medium", "high") and self.session.status == "active":
             notes.append(f"[CONTEXT] Caller frustration: {a.frustration}. Acknowledge their feelings before facts.")

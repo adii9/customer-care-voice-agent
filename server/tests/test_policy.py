@@ -97,3 +97,13 @@ def test_masking():
     assert "4501 1001" not in masked and "1001" in masked
     assert "[email]" in masked and "[card]" in masked and "WBY11CF02C0123456" not in masked
     assert "2026-12-08" in masked
+
+
+@pytest.mark.parametrize("text,ref", [
+    ("Where is my car? Order 2041", "order ORD-2041"), ("The order number is 2041.", "order ORD-2041"),
+    ("my wallbox CHG-7702 is sparking", "charger CHG-7702"), ("My number is 0151 4501 1001", "phone number 0151 4501 1001"),
+    ("My car is late", None), ("It was due on 2026-11-20", None),
+])
+def test_spoken_reference(text, ref):
+    from app.care.conversation import spoken_reference
+    assert spoken_reference(text) == ref
