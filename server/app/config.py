@@ -22,13 +22,15 @@ class Settings(BaseSettings):
     analyst_model: str = "claude-haiku-5-5"  # sentiment / intent / confidence beside each turn
     summary_model: str = "claude-sonnet-5-5"  # the handover note (off the hot path)
 
-    # Speech. Default: Sarvam (hosted, streaming STT and TTS) when SARVAM_API_KEY is set, else local Whisper STT and
-    # Kokoro TTS (CPU, no key). Deepgram is the other hosted option. Set STT_PROVIDER / TTS_PROVIDER to pin one.
+    # Speech. Default: local Whisper STT and Kokoro TTS (CPU, no key, caller audio never leaves the deployment).
+    # Hosted streaming options are opt-in, because they send caller audio to a further processor: deepgram (has an EU
+    # endpoint) or sarvam (India-hosted; lowest latency in testing). Set STT_PROVIDER / TTS_PROVIDER to pick one.
     stt_provider: Literal["sarvam", "whisper", "deepgram"] | None = None
     sarvam_api_key: SecretStr = SecretStr("")
     sarvam_stt_model: str = "saaras:v4"
-    sarvam_tts_model: str = "bulbul:v3"
-    sarvam_tts_voice: str = "ritu"
+    sarvam_tts_model: str = "bulbul:v4-flash"  # low latency (<250 ms to first audio per Sarvam)
+    sarvam_tts_voice: str = "neha_en_customer"  # an English "customer support" style voice (also: ishita_, shalini_,
+    #                                             simran_en_customer); Sarvam's voices are all Indian English
     whisper_model: str = "base.en"  # English-only; small.en / distil-medium.en are more accurate and slower
     whisper_compute_type: str = "int8"
     whisper_cpu_threads: int = 0  # 0 = let CTranslate2 decide
@@ -50,9 +52,14 @@ class Settings(BaseSettings):
     turn_username: str = ""
     turn_credential: SecretStr = SecretStr("")
 
+    # Enterprise systems API (CRM, orders, charger telemetry, warranty): the mock service locally, a gateway in prod
+    enterprise_api_url: str = "http://127.0.0.1:8100"
+    enterprise_api_token: SecretStr = SecretStr("")
+    enterprise_api_timeout_s: float = 3.0
+
     # Cases and handovers: memory (local) | aws (DynamoDB + SQS)
     store_backend: Literal["memory", "aws"] = "memory"
-    aws_region: str = "ap-south-1"
+    aws_region: str = "eu-central-1"  # Frankfurt: cases, transcripts and logs stay in the EU
     dynamodb_table: str = "care-cases"
     handover_queue_url: str | None = None
     retention_days: int = 90  # cases and transcripts in DynamoDB expire after this (TTL)
@@ -71,11 +78,10 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def _default_speech_providers(self):
-        hosted = bool(self.sarvam_api_key.get_secret_value().strip())
         if self.stt_provider is None:
-            self.stt_provider = "sarvam" if hosted else "whisper"
+            self.stt_provider = "whisper"
         if self.tts_provider is None:
-            self.tts_provider = "sarvam" if hosted else "kokoro"
+            self.tts_provider = "kokoro"
         return self
 
 

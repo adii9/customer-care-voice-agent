@@ -1,6 +1,16 @@
 # Local run: `docker compose up --build`, then open http://localhost:8000 (caller) and /console (agent console).
-# Keys come from server/.env (copy server/.env.example); nothing secret is baked into the image.
+# Keys come from server/.env (copy server/.env.example); nothing secret is baked into either image.
 services:
+  # Mock BMW enterprise systems (CRM, orders, charger telemetry, connected services, warranty) as a REST API in their
+  # own container. The agent reaches them only over HTTP; OpenAPI docs at http://localhost:8100/docs.
+  enterprise:
+    build: ./enterprise
+    environment:
+      ENTERPRISE_API_TOKEN: ${ENTERPRISE_API_TOKEN:-local-dev-token}
+    ports:
+      - "127.0.0.1:8100:8100"
+    restart: unless-stopped
+
   agent:
     build: .
     env_file: server/.env
@@ -8,9 +18,14 @@ services:
       HOST: 0.0.0.0
       PORT: "8000"
       STATIC_DIR: /app/web
+      ENTERPRISE_API_URL: http://127.0.0.1:8100
+      ENTERPRISE_API_TOKEN: ${ENTERPRISE_API_TOKEN:-local-dev-token}
+    depends_on:
+      enterprise:
+        condition: service_healthy
     # Browser calls carry audio over WebRTC (UDP on random ports), which a published port can't cover: host
-    # networking lets the browser reach the container directly. Linux: works as is. Docker Desktop (Mac/Windows):
-    # turn on Settings → Resources → Network → "Enable host networking" (Docker Desktop 4.34+), or use the local
-    # development setup in the README. The text channel and the console work either way.
+    # networking lets the browser reach the container directly (and the agent reaches the enterprise API on the
+    # published 127.0.0.1:8100). Linux: works as is. Docker Desktop (Mac/Windows): turn on Settings → Resources →
+    # Network → "Enable host networking" (Docker Desktop 4.34+), or use the local development setup in the README.
     network_mode: host
     restart: unless-stopped

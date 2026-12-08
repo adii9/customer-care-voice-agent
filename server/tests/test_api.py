@@ -10,7 +10,7 @@ from app.care.conversation import CareDeps
 from app.care.store import MemoryStore
 from app.config import Settings
 from app.main import create_app
-from tests.conftest import fixed_summary
+from tests.conftest import fixed_summary, make_systems
 from tests.fake_chat import ScriptedChatModel, tool_reply
 
 
@@ -19,8 +19,11 @@ def make_app(scripts, *, token=""):
     settings = Settings(_env_file=None, anthropic_api_key=SecretStr("x"), console_token=SecretStr(token),
                         static_dir="/nonexistent")
 
+    _, systems = make_systems()
+
     def deps():
-        return CareDeps(chat_model=ScriptedChatModel(script=scripts.pop(0)), store=store, summarize=fixed_summary)
+        return CareDeps(chat_model=ScriptedChatModel(script=scripts.pop(0)), store=store, summarize=fixed_summary,
+                        systems=systems)
 
     return create_app(settings=settings, store=store, deps_factory=deps), store
 
@@ -43,10 +46,10 @@ async def test_text_journey_to_handover_and_console(client_for):
     ]])
     async with client_for(app) as c:
         start = (await c.post("/api/text/sessions")).json()
-        assert "Volt Motors" in start["reply"]
+        assert "BMW" in start["reply"]
         sid = start["session_id"]
         r1 = (await c.post(f"/api/text/sessions/{sid}/turns", json={"text": "Where is my car? Order 2041"})).json()
-        assert r1["case"]["customer"]["name"] == "Priya Sharma" and not r1["ended"]
+        assert r1["case"]["customer"]["name"] == "Julia Becker" and not r1["ended"]
         r2 = (await c.post(f"/api/text/sessions/{sid}/turns", json={"text": "I want compensation"})).json()
         assert r2["ended"] and r2["handover_id"]
         await asyncio.sleep(0)

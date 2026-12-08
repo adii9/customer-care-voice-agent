@@ -8,8 +8,9 @@ import re
 EMAIL_MASK = "[email]"
 CARD_MASK = "[card]"
 _EMAIL = re.compile(r"[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\.[A-Za-z0-9-]+)*\.[A-Za-z]{2,}")
-# 13-19 digits written in groups: payment cards. Checked before phones, which are shorter.
-_CARD = re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)")
+# 13-19 digits written in groups: payment cards. Checked before phones, which are shorter. A leading "+" means an
+# international phone number (German mobiles are 13 digits with +49), not a card.
+_CARD = re.compile(r"(?<![\d+])(?:\d[ -]?){12,18}\d(?!\d)")
 # A run of digits with the separators people write in phone numbers; kept only if it has 10-15 digits.
 _PHONE_CANDIDATE = re.compile(r"(?<![\w+])\+?\d[\d\s().-]{6,22}\d(?!\w)")
 _DATE_PREFIX = re.compile(r"\d{4}-\d{2}-\d{2}")

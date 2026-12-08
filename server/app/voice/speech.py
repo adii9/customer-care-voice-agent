@@ -1,5 +1,5 @@
-"""Speech services. STT: Sarvam streaming (default with SARVAM_API_KEY), local Whisper (default without one) or
-Deepgram streaming. TTS: Sarvam Bulbul (default with the key), local Kokoro (default without) or Deepgram Aura.
+"""Speech services. STT: local Whisper (default), or hosted streaming Sarvam or Deepgram (opt-in). TTS: local Kokoro
+(default), or hosted Sarvam Bulbul (a customer-support voice) or Deepgram Aura (opt-in).
 
 Each sits behind Pipecat's STTService / TTSService interface, so swapping a provider is a setting, not a code change.
 The local models are loaded once per process and shared by every call (loading per call would cost seconds and
@@ -12,7 +12,8 @@ from pipecat.services.tts_service import TTSService
 from app.config import Settings
 
 # Recognition hints for Sarvam (saaras:v4): the brand, models and id formats callers read out.
-SARVAM_KEYTERMS = ["Volt Motors", "Volt S", "Volt X", "ORD-2041", "CHG-7701", "CHG-7702", "WC-311"]
+SARVAM_KEYTERMS = ["BMW", "My BMW app", "iX", "i4", "i5", "X5", "xDrive", "Wallbox", "Service Inclusive", "ORD-2041",
+                   "CHG-7701", "CHG-7702", "WC-311"]
 
 # Deepgram recommends ~100 ms endpointing for code-switching; short enough that the final transcript lands right after
 # the caller stops (Smart Turn decides when the turn is really over).

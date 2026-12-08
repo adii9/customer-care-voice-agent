@@ -23,7 +23,7 @@ function setStatus(kind: 'idle' | 'connecting' | 'live' | 'ended' | 'error', tex
 
 function addLine(role: 'user' | 'assistant' | 'system', text: string) {
   transcript.querySelector('.empty')?.remove();
-  const who = role === 'user' ? 'You' : role === 'assistant' ? 'Asha' : '';
+  const who = role === 'user' ? 'You' : role === 'assistant' ? 'Lena' : '';
   transcript.append(el('div', { class: `line ${role}` }, who ? el('span', { class: 'who' }, who) : null, el('p', {}, text)));
   transcript.scrollTop = transcript.scrollHeight;
 }
@@ -39,7 +39,7 @@ function renderCase(c: CaseView) {
       a.customer_goal ? el('dt', {}, 'Goal') : null, a.customer_goal ? el('dd', {}, a.customer_goal) : null,
       el('dt', {}, 'Status'), el('dd', {}, el('span', { class: `pill ${c.status}` }, c.status)),
     ),
-    c.actions.length ? el('h3', {}, 'What Asha did') : null,
+    c.actions.length ? el('h3', {}, 'What Lena did') : null,
     c.actions.length ? el('ul', { class: 'actions' }, ...c.actions.map((x) =>
       el('li', { class: x.ok ? '' : 'failed' }, el('code', {}, x.tool), ' ', x.summary))) : null,
     c.commitments.length ? el('h3', {}, 'Next steps promised') : null,
@@ -120,7 +120,7 @@ async function sendText(e: Event) {
       renderCase(start.case);
     }
     addLine('user', text);
-    setStatus('live', 'Asha is typing…');
+    setStatus('live', 'Lena is typing…');
     const r = await fetch(`/api/text/sessions/${textSession}/turns`, {
       method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ text }),
     });

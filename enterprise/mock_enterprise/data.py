@@ -1,9 +1,12 @@
-"""Mock customer-care backend: the CRM, order, charger, connected-services and warranty systems the agent calls.
+"""Fixtures and rules of the mock enterprise systems: CRM, orders, charger telemetry, connected services, warranty.
 
-In production each of these is a separate system behind its own API (see docs/architecture.md). Here they are
-in-memory fixtures with the same shape of answers, so the conversation and the guardrails can be exercised end to
-end. Every lookup is keyed the way a caller can actually identify themselves on the phone: registered phone number,
-order number, charger id or VIN.
+Unofficial concept demo, not affiliated with or endorsed by BMW. Every customer, order, VIN, fault, incident and
+warranty figure here is illustrative, not BMW data or BMW policy.
+
+In production each of these is a separate system behind its own API. Here they are in-memory fixtures with the same
+shape of answers, served over HTTP by `mock_enterprise.api` in their own container, so the agent only ever reaches
+them through the network contract. Every lookup is keyed the way a caller can identify themselves on the phone:
+registered phone number, order number, charger id or VIN.
 """
 
 from __future__ import annotations
@@ -70,6 +73,24 @@ class Backend:
     def charger(self, ref: str) -> dict | None:
         return self.chargers.get(normalize_ref(ref))
 
+    def owned_order(self, customer_id: str, ref: str) -> dict | None:
+        o = self.order(ref)
+        return o if o and o["customer_id"] == customer_id else None
+
+    def owned_charger(self, customer_id: str, ref: str) -> dict | None:
+        c = self.charger(ref)
+        return c if c and c["customer_id"] == customer_id else None
+
+    def account(self, customer: dict) -> dict:
+        """The customer's profile plus the ids of what they own (what an agent sees after identification)."""
+        cid = customer["id"]
+        v = self.vehicle_for(cid)
+        return {**customer,
+                "orders": [o["id"] for o in self.orders.values() if o["customer_id"] == cid],
+                "chargers": [x["id"] for x in self.chargers.values() if x["customer_id"] == cid],
+                "vehicle": {k: v.get(k) for k in ("model", "vin", "powertrain", "delivered", "odometer_km",
+                                                  "service_package", "next_service")} if v else None}
+
     def vehicle_for(self, customer_id: str) -> dict | None:
         return next((v for v in self.vehicles.values() if v["customer_id"] == customer_id), None)
 
@@ -81,10 +102,10 @@ class Backend:
 
     # Actions (safe, reversible, logged)
 
-    def reset_charger(self, ref: str) -> dict:
-        charger = self.charger(ref)
+    def reset_charger(self, customer_id: str, ref: str) -> dict:
+        charger = self.owned_charger(customer_id, ref)
         if charger is None:
-            return {"ok": False, "error": "unknown charger"}
+            return {"ok": False, "error": "no such charger on this account"}
         if not charger["fault"]["remote_reset_safe"]:
             return {"ok": False, "error": "remote reset is not allowed for this fault"}
         charger["status"] = "online"
@@ -109,57 +130,64 @@ def demo_backend() -> Backend:
     """Fresh fixtures (each call gets its own copy, so one demo can't change another's data)."""
     b = Backend()
     b.customers = {
-        "CUST-1001": {"id": "CUST-1001", "name": "Priya Sharma", "phone": "+91 98450 11001", "region": "KA",
+        "CUST-1001": {"id": "CUST-1001", "name": "Julia Becker", "phone": "+49 151 4501 1001", "region": "BY",
                       "language": "en", "tier": "standard"},
-        "CUST-1002": {"id": "CUST-1002", "name": "Rahul Verma", "phone": "+91 98100 22002", "region": "DL",
+        "CUST-1002": {"id": "CUST-1002", "name": "Jonas Schmidt", "phone": "+49 170 1002 2002", "region": "BE",
                       "language": "en", "tier": "standard"},
-        "CUST-1003": {"id": "CUST-1003", "name": "Anita Desai", "phone": "+91 99200 33003", "region": "MH",
+        "CUST-1003": {"id": "CUST-1003", "name": "Anna Schneider", "phone": "+49 151 2330 3003", "region": "HH",
                       "language": "en", "tier": "priority"},
-        "CUST-1004": {"id": "CUST-1004", "name": "Vikram Rao", "phone": "+91 90000 44004", "region": "TN",
+        "CUST-1004": {"id": "CUST-1004", "name": "Markus Weber", "phone": "+49 160 9440 4004", "region": "NW",
                       "language": "en", "tier": "standard"},
     }
     b.orders = {
-        "ORD-2041": {"id": "ORD-2041", "customer_id": "CUST-1001", "model": "Volt S Long Range", "colour": "Pearl White",
+        "ORD-2041": {"id": "ORD-2041", "customer_id": "CUST-1001", "model": "BMW X5 xDrive40i M Sport", "colour": "Mineral White",
                      "status": "delayed", "promised_date": "2026-11-20", "current_eta": "2026-12-18",
-                     "delay_reason": "battery pack shipment held at port; vehicle allocated, awaiting final assembly",
-                     "dealer": "Indiranagar, Bengaluru", "delay_notifications_sent": 0, "booking_amount_paid": True},
-        "ORD-2042": {"id": "ORD-2042", "customer_id": "CUST-1002", "model": "Volt X", "colour": "Graphite",
+                     "delay_reason": "imported option package held at port; vehicle allocated, awaiting final fitment",
+                     "dealer": "BMW dealer partner, München-Schwabing", "delay_notifications_sent": 0, "booking_amount_paid": True},
+        "ORD-2042": {"id": "ORD-2042", "customer_id": "CUST-1002", "model": "BMW i4 eDrive40", "colour": "Brooklyn Grey",
                      "status": "in_transit", "promised_date": "2026-12-10", "current_eta": "2026-12-10",
-                     "delay_reason": None, "dealer": "Saket, New Delhi", "delay_notifications_sent": 0,
+                     "delay_reason": None, "dealer": "BMW dealer partner, Berlin-Charlottenburg", "delay_notifications_sent": 0,
                      "booking_amount_paid": True},
     }
     b.vehicles = {
-        "MA1VS26EV00012345": {"vin": "MA1VS26EV00012345", "customer_id": "CUST-1003", "model": "Volt S",
-                              "delivered": "2025-03-14", "odometer_km": 18400},
-        "MA1VX26EV00067890": {"vin": "MA1VX26EV00067890", "customer_id": "CUST-1004", "model": "Volt X",
-                              "delivered": "2024-08-02", "odometer_km": 41200},
+        "WBY11CF02C0123456": {"vin": "WBY11CF02C0123456", "customer_id": "CUST-1003", "model": "BMW iX xDrive50",
+                              "powertrain": "electric", "delivered": "2025-03-14", "odometer_km": 18400,
+                              "service_package": "BMW Service Inclusive (demo: active until 2028-03-13)",
+                              "next_service": "due in about 6,000 km (condition based)"},
+        "WBA21EV03R0067890": {"vin": "WBA21EV03R0067890", "customer_id": "CUST-1004", "model": "BMW X5 xDrive50e",
+                              "powertrain": "plug-in hybrid", "delivered": "2024-08-02", "odometer_km": 41200,
+                              "service_package": None, "next_service": "overdue: engine oil service"},
     }
     b.chargers = {
-        "CHG-7701": {"id": "CHG-7701", "customer_id": "CUST-1003", "type": "7.4 kW home wallbox", "status": "faulted",
+        "CHG-7701": {"id": "CHG-7701", "customer_id": "CUST-1003", "type": "BMW Wallbox, 11 kW (home)", "status": "faulted",
                      "fault": {"code": "E-07", "description": "lost connection to the vehicle during the handshake",
                                "remote_reset_safe": True, "safety": False},
-                     "firmware": "3.2.1", "last_session": "2026-12-07T22:10:00+05:30"},
-        "CHG-7702": {"id": "CHG-7702", "customer_id": "CUST-1004", "type": "7.4 kW home wallbox", "status": "faulted",
+                     "firmware": "3.2.1", "last_session": "2026-12-07T22:10:00+01:00"},
+        "CHG-7702": {"id": "CHG-7702", "customer_id": "CUST-1004", "type": "BMW Wallbox, 11 kW (home)", "status": "faulted",
                      "fault": {"code": "E-21", "description": "ground fault / earth leakage detected",
                                "remote_reset_safe": False, "safety": True},
-                     "firmware": "3.2.1", "last_session": "2026-12-07T19:40:00+05:30"},
+                     "firmware": "3.2.1", "last_session": "2026-12-07T19:40:00+01:00"},
     }
     b.incidents = [
-        {"id": "INC-88", "service": "remote climate and lock", "region": "KA", "status": "investigating",
-         "summary": "Remote commands time out for some vehicles in Karnataka", "workaround": "Use the key card or the "
-         "vehicle screen; app commands will recover automatically", "eta_fix": "2026-12-08T18:00:00+05:30"},
+        {"id": "INC-88", "service": "My BMW app remote services (climatisation, lock)", "region": "BY",
+         "status": "investigating", "summary": "Remote commands from the My BMW app time out for some vehicles in "
+         "Bavaria", "workaround": "Use the key or the vehicle's own controls; app commands will recover "
+         "automatically", "eta_fix": "2026-12-08T18:00:00+01:00"},
     ]
     b.warranty_claims = {
-        "WC-311": {"id": "WC-311", "customer_id": "CUST-1004", "vin": "MA1VX26EV00067890",
+        "WC-311": {"id": "WC-311", "customer_id": "CUST-1004", "vin": "WBA21EV03R0067890",
                    "part": "rear suspension arm", "status": "rejected", "reason": "damage assessed as impact damage",
                    "filed": "2026-11-28", "appealable_until": "2026-12-28"},
     }
     return copy.deepcopy(b)
 
 
+# Illustrative demo values, not BMW's actual warranty terms (the owner's warranty documents are authoritative).
 WARRANTY_TERMS = {
-    "vehicle": "3 years or 100,000 km, whichever comes first",
-    "battery_and_drive_unit": "8 years or 160,000 km, 70% capacity retention",
-    "home_charger": "2 years",
+    "note": "demo values for this concept prototype; the owner's warranty documents are authoritative",
+    "vehicle": "2 years, unlimited kilometres (demo value)",
+    "high_voltage_battery": "8 years or 160,000 km for EVs and plug-in hybrids (demo value)",
+    "wallbox": "2 years (demo value)",
+    "service_package": "BMW Service Inclusive covers scheduled maintenance for the term bought; repairs are separate",
     "exclusions": "impact damage, unauthorised modifications, commercial use",
 }

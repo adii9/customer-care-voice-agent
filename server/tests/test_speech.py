@@ -32,14 +32,13 @@ def test_without_a_sarvam_key_speech_is_local_and_needs_no_key():
     check_startup_config(s)  # only ANTHROPIC_API_KEY is required
 
 
-def test_sarvam_is_the_default_when_its_key_is_set():
+def test_hosted_speech_is_opt_in_even_with_a_key():
+    # Caller audio stays local unless a hosted provider is chosen explicitly (data minimisation under GDPR).
     s = settings(sarvam_api_key=SecretStr("k"))
+    assert s.stt_provider == "whisper" and s.tts_provider == "kokoro"
+    s = settings(sarvam_api_key=SecretStr("k"), stt_provider="sarvam", tts_provider="sarvam")
     assert s.stt_provider == "sarvam" and s.tts_provider == "sarvam"
     check_startup_config(s)
-    # An explicit choice still wins over the key.
-    assert settings(sarvam_api_key=SecretStr("k"), stt_provider="whisper").stt_provider == "whisper"
-    # A blank secret (how the Terraform opts out) means local speech.
-    assert settings(sarvam_api_key=SecretStr(" ")).stt_provider == "whisper"
 
 
 def test_sarvam_chosen_without_its_key_fails_clearly():
@@ -53,11 +52,11 @@ def test_make_sarvam_services_use_the_configured_models():
     from pipecat.services.sarvam.stt import SarvamSTTService
     from pipecat.services.sarvam.tts import SarvamTTSService
 
-    s = settings(sarvam_api_key=SecretStr("k"), sarvam_tts_voice="kavya")
+    s = settings(sarvam_api_key=SecretStr("k"), sarvam_tts_voice="kavya", stt_provider="sarvam", tts_provider="sarvam")
     stt, tts = make_stt(s), make_tts(s, kokoro=None)
     assert isinstance(stt, SarvamSTTService) and stt._settings.model == "saaras:v4"
     assert stt._keyterms == SARVAM_KEYTERMS
-    assert isinstance(tts, SarvamTTSService) and tts._settings.model == "bulbul:v3" and tts._settings.voice == "kavya"
+    assert isinstance(tts, SarvamTTSService) and tts._settings.model == "bulbul:v4-flash" and tts._settings.voice == "kavya"
 
 
 def test_deepgram_is_optional_but_needs_its_key():

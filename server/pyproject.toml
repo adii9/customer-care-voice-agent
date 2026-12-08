@@ -12,13 +12,18 @@ dependencies = [
   "langchain-anthropic>=1.7",
   "requests>=2.32",  # Pipecat's Kokoro model download
   "boto3>=1.35",     # DynamoDB + SQS when STORE_BACKEND=aws
+  "httpx>=0.27",     # enterprise systems API client
 ]
 
 [dependency-groups]
-dev = ["pytest>=8", "pytest-asyncio>=0.24", "httpx>=0.27", "ruff>=0.8"]
+# mock-enterprise: the tests run the real enterprise API in-process (ASGI), the same service the compose file runs.
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "httpx>=0.27", "ruff>=0.8", "mock-enterprise"]
 
 [tool.uv]
 package = false
+
+[tool.uv.sources]
+mock-enterprise = { path = "../enterprise", editable = true }
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

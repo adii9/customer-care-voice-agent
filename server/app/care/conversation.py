@@ -22,6 +22,7 @@ from app.care.policy import EscalationGuard
 from app.care.prompt import GREETING, HANDOVER_LINE, SYSTEM_PROMPT
 from app.care.session import CareSession, Escalation
 from app.care.store import Store
+from app.care.systems import EnterpriseSystems
 from app.care.tools import build_tools
 from app.language import detect_language
 from app.observability.masking import mask_text
@@ -38,6 +39,7 @@ class CareDeps:
     store: Store
     classify: Classifier | None = None  # analyst; None disables it
     summarize: Summarizer | None = None  # handover narrative; None uses the rules summary
+    systems: EnterpriseSystems | None = None  # enterprise systems API (CRM, orders, chargers, warranty)
     languages: Sequence[str] = ("en",)
     default_language: str = "en"
 

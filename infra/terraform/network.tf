@@ -111,7 +111,7 @@ resource "aws_security_group" "task" {
     security_groups = [aws_security_group.alb.id]
   }
   egress {
-    description = "Claude, Deepgram, TURN relay, AWS APIs"
+    description = "Claude, enterprise API gateway, TURN relay, AWS APIs"
     from_port   = 0
     to_port     = 0
     protocol    = "-1"

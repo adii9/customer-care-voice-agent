@@ -1,18 +1,27 @@
-# Customer-care voice agent
+# Customer-care voice agent (BMW concept demo)
 
-A first-contact voice agent for an electric-vehicle maker's customer care. It answers a caller in English, works
-out the complaint (delayed delivery, charging problem, app / connected-services fault, warranty or service
+> **Unofficial concept demo. Not affiliated with, endorsed by or connected to BMW AG.** "BMW" and model
+> names are used only to show the idea in a familiar setting. No logos or brand assets are used. Every customer,
+> order, VIN, fault, outage and warranty figure in the mock backend is illustrative, not BMW data or BMW policy.
+
+A first-contact voice agent for a car maker's customer care, shown here for BMW Customer Care in Germany across the range:
+petrol and diesel (3 Series, 5 Series, X1, X3, X5, M), plug-in hybrids and electric (iX, i4, i5). It answers a caller in
+English, works out the complaint (delayed delivery, charging problem, app / connected-services fault, warranty or service
 dispute), looks things up and takes safe actions, and hands the caller to a human specialist with a concise summary
 when it shouldn't continue on its own: safety risks, legal threats, refund or compensation requests, a caller who asks
 for a person or is very upset, or when it isn't confident it understands.
 
-- **Speech in:** Sarvam streaming STT (`saaras:v4`, en-IN) when `SARVAM_API_KEY` is set; otherwise local Whisper
-  (faster-whisper `base.en`, CPU, baked into the image). Deepgram Nova-3 streaming optional
-- **Reasoning:** Claude API (Haiku 5.5 for the live agent and the analyst, Sonnet 5.5 for handover notes)
-- **Speech out:** Sarvam Bulbul (`bulbul:v3`, streaming) with the Sarvam key; otherwise Kokoro, an open-weight 82M
-  model on CPU. Deepgram Aura optional
+- **Speech in:** local Whisper (faster-whisper `base.en`, CPU, baked into the image) by default, so caller audio
+  stays in the deployment. Hosted streaming STT (Deepgram Nova-3 or Sarvam) is opt-in
+- **Reasoning:** Claude (Haiku 5.5 for the live agent and the analyst, Sonnet 5.5 for handover notes); the prototype
+  calls the Claude API, the target architecture uses Amazon Bedrock in `eu-central-1`
+- **Speech out:** Kokoro, an open-weight 82M model on CPU, by default. Hosted streaming TTS (Deepgram Aura-2 or
+  Sarvam Bulbul) is opt-in
+- **Enterprise systems:** mock CRM, orders, Wallbox telemetry, connected services and warranty as a REST API in their
+  own container (`enterprise/`), behind the same contract a gateway would expose
 - **Media loop:** Pipecat (WebRTC, Silero VAD, Smart Turn end-of-turn detection, barge-in, streaming TTS)
-- **Deployment:** Docker; AWS ECS Fargate via Terraform (ALB + WAF, Secrets Manager, DynamoDB, SQS, CloudWatch)
+- **Deployment:** Docker Compose (two containers); AWS ECS Fargate in `eu-central-1` via Terraform (ALB + WAF,
+  Secrets Manager, DynamoDB, SQS, CloudWatch)
 
 ![Architecture](docs/architecture/architecture.png)
 
@@ -25,11 +34,12 @@ live; the **Agent console** (`/console`) shows handovers as they arrive. The moc
 
 | Say | What happens |
 |---|---|
-| "My car hasn't been delivered, order 2041." | Identifies Priya, finds the order 28 days late (battery pack held at port), apologises, gives the new ETA, offers a delivery-team callback. **Resolved, no handover.** |
-| "My home charger stopped working, my number is 99200 33003." | Runs diagnostics: fault E-07, safe to reset remotely. Asks permission, tells you to unplug, resets it. **Resolved.** |
-| "Charger CHG-7702 is sparking." | Safety rule fires before the model answers: safety instruction (stop, keep away, call 112), **urgent handover**. Diagnostics would also show E-21 earth leakage, which can't be reset remotely. |
-| "Remote climate isn't working in the app, order 2041." | Finds the open incident in Karnataka, explains the workaround and expected fix time. |
-| "My suspension warranty claim was rejected, number 90000 44004." | Explains claim WC-311 (rejected as impact damage) and the appeal window; hands over if you dispute it. |
+| "My X5 hasn't been delivered, order 2041." | Identifies Julia, finds her X5 xDrive40i 28 days late (an imported option package held at port), apologises, gives the new ETA, offers a delivery-team callback. **Resolved, no handover.** |
+| "My iX won't charge on my home wallbox, my number is 0151 2330 3003." | Runs diagnostics on her BMW Wallbox: fault E-07, safe to reset remotely. Asks permission, tells you to unplug, resets it. **Resolved.** |
+| "Wallbox CHG-7702 is sparking." | Safety rule fires before the model answers: safety instruction (stop, keep away, call 112), **urgent handover**. Diagnostics would also show E-21 earth leakage, which can't be reset remotely. |
+| "Remote climatisation isn't working in the My BMW app, order 2041." | Finds the open app incident in Bavaria, explains the workaround and expected fix time. |
+| "Is my X5 due for a service? My number is 0160 9440 4004." | Reads the vehicle record (X5 xDrive50e plug-in hybrid, oil service overdue) and offers a dealer-partner visit. **Resolved with a booking.** |
+| "My suspension warranty claim was rejected, number 0160 9440 4004." | Explains claim WC-311 (rejected as impact damage) and the appeal window; hands over if you dispute it. |
 | "I want a refund" · "Let me talk to a manager" · "I'll send a legal notice" | **Handover** with the right priority and a summary; the agent never promises money. |
 
 ![Agent console](docs/screenshots/agent-console.png)
@@ -40,14 +50,15 @@ promised, and the full transcript.
 
 ## Run it
 
-You need one API key: [Anthropic](https://console.anthropic.com/) (Claude). For the fastest voice, also add a
-[Sarvam](https://dashboard.sarvam.ai/) key: with `SARVAM_API_KEY` set, Sarvam does both speech-to-text and
-text-to-speech (streaming; about 0.4 s to the first audio of a reply). Without it, speech runs locally in the
-container (Whisper and Kokoro), which needs no second key but is slower on CPU (about 2.4 s to first audio on an
-M-series Mac). Keys go in `server/.env`, which is git-ignored. **No key is ever committed.**
+You need one API key: [Anthropic](https://console.anthropic.com/) (Claude). Speech runs locally in the container
+(Whisper and Kokoro): no second key, and caller audio never leaves your machine, but it is slower on CPU (about 2.4 s
+to the first audio of a reply on an M-series Mac). For a faster hosted voice, set `STT_PROVIDER` / `TTS_PROVIDER` to
+`deepgram` with a [Deepgram](https://console.deepgram.com/) key (Aura-2: American, British and German voices; an EU
+endpoint exists), or to `sarvam` with a Sarvam key (Indian English voices). Keys go in `server/.env`, which is
+git-ignored. **No key is ever committed.**
 
 ```bash
-cp server/.env.example server/.env    # then fill in ANTHROPIC_API_KEY (and SARVAM_API_KEY)
+cp server/.env.example server/.env    # then fill in ANTHROPIC_API_KEY
 ```
 
 ### Option A: Docker (recommended)
@@ -56,7 +67,9 @@ cp server/.env.example server/.env    # then fill in ANTHROPIC_API_KEY (and SARV
 docker compose up --build
 ```
 
-Open <http://localhost:8000> (caller) and <http://localhost:8000/console> (agent console). The first build takes a few
+This starts two containers: `enterprise` (the mock BMW enterprise systems as a REST API on
+<http://localhost:8100>, OpenAPI docs at `/docs`) and `agent` (voice agent, caller page and console). Open
+<http://localhost:8000> (caller) and <http://localhost:8000/console> (agent console). The first build takes a few
 minutes (it bakes the Kokoro (~330 MB) and Whisper `base.en` (~145 MB) models into the image so containers start in seconds). The microphone works on
 `localhost`; from another machine you need HTTPS (see the AWS deploy).
 
@@ -69,12 +82,13 @@ On Docker Desktop (Mac/Windows) turn on *Settings → Resources → Network → 
 Requires Python 3.12 with [uv](https://docs.astral.sh/uv/) and Node 22.
 
 ```bash
-cd server && uv sync && uv run python -m app.main      # API + voice on http://127.0.0.1:8000
-cd web && npm install && npm run dev                    # pages on http://localhost:5173 (proxies /api)
+cd enterprise && uv sync && uv run python -m mock_enterprise   # enterprise systems API on http://127.0.0.1:8100
+cd server && uv sync && uv run python -m app.main              # API + voice on http://127.0.0.1:8000
+cd web && npm install && npm run dev                            # pages on http://localhost:5173 (proxies /api)
 ```
 
-The server checks its configuration at startup and exits with a clear message if a key is missing. Without a Sarvam
-key, the first start downloads Kokoro (~330 MB, cached in `~/.cache/pipecat`) and Whisper `base.en` (~145 MB, cached in
+The server checks its configuration at startup and exits with a clear message if a key is missing. With local speech
+(the default), the first start downloads Kokoro (~330 MB, cached in `~/.cache/pipecat`) and Whisper `base.en` (~145 MB, cached in
 `~/.cache/huggingface`).
 
 ### Without a microphone: the text channel
@@ -95,7 +109,8 @@ API docs: <http://localhost:8000/api/docs>.
 
 ```bash
 cd server
-uv run pytest            # 127 tests, no network: a scripted model drives the real graph, tools, guard and handover
+uv run pytest            # 148 tests, no network: a scripted model drives the real graph, tools, guard and handover
+cd ../enterprise && uv run pytest   # the enterprise API contract: ownership, idempotency, auth
 uv run pytest -m live    # 2 short conversations against the real Claude API (needs ANTHROPIC_API_KEY)
 uv run ruff check .
 ```
@@ -121,12 +136,13 @@ All settings are environment variables (`server/.env` locally, the ECS task defi
 | Setting | Default | |
 |---|---|---|
 | `ANTHROPIC_API_KEY` | (required) | the only required key |
-| `SARVAM_API_KEY` | empty | set it to use Sarvam for speech in and out (lowest latency) |
-| `STT_PROVIDER` | `sarvam` with the Sarvam key, else `whisper` | or `deepgram` (streaming; needs `DEEPGRAM_API_KEY`) |
-| `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_VOICE` | `saaras:v4`, `bulbul:v3`, `ritu` | |
+| `DEEPGRAM_API_KEY`, `SARVAM_API_KEY` | empty | only for hosted speech (opt-in through the providers below) |
+| `STT_PROVIDER` | `whisper` | or `deepgram` / `sarvam` (hosted streaming, needs that key) |
+| `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_VOICE` | `saaras:v4`, `bulbul:v4-flash`, `neha_en_customer` | Sarvam's English customer-support voice |
 | `WHISPER_MODEL`, `WHISPER_COMPUTE_TYPE` | `base.en`, `int8` | `small.en` is more accurate, roughly 3x slower on CPU |
 | `AGENT_MODEL` / `ANALYST_MODEL` / `SUMMARY_MODEL` | `claude-haiku-5-5` / `claude-haiku-5-5` / `claude-sonnet-5-5` | |
-| `TTS_PROVIDER` | `sarvam` with the Sarvam key, else `kokoro` | or `deepgram` (Aura, hosted; needs `DEEPGRAM_API_KEY`) |
+| `TTS_PROVIDER` | `kokoro` | or `deepgram` (Aura-2) / `sarvam` (Bulbul), hosted, needs that key |
+| `ENTERPRISE_API_URL`, `ENTERPRISE_API_TOKEN` | `http://127.0.0.1:8100`, empty | the enterprise systems API and its bearer token |
 | `STORE_BACKEND` | `memory` | `aws` = DynamoDB + SQS |
 | `CONSOLE_TOKEN` | empty | required in production; without it the console only answers on localhost |
 | `MAX_CONCURRENT_CALLS`, `MAX_CALL_MINUTES` | `4`, `10` | |
@@ -145,7 +161,7 @@ server/app/
   care/            the customer-care domain
     prompt.py        system prompt, greeting, handover line
     tools.py         the agent's tools and their guardrails
-    backend.py       mock CRM / orders / chargers / connected services / warranty
+    systems.py       HTTP client for the enterprise systems API (timeouts, errors -> handover)
     policy.py        escalation guard (deterministic rules on every turn)
     analyst.py       intent, sentiment and confidence beside each turn
     handover.py      the structured handover (Claude summary + rules fallback)
@@ -155,6 +171,8 @@ server/app/
   orchestration/   LangGraph agent ↔ tools loop and the Pipecat brain processor (reused core)
   voice/           Pipecat pipeline, Sarvam/Whisper/Deepgram STT, Sarvam/Kokoro/Deepgram TTS, unclear-speech filter
   api/             HTTP API (WebRTC offer, text channel, console, health)
+enterprise/        mock enterprise systems (CRM, orders, charger telemetry, connected services, warranty) as a
+                   REST API in its own container
 web/               caller page and agent console (TypeScript, Vite, Pipecat client)
 infra/terraform/   AWS deployment
 docs/              design note, architecture diagram (draw.io, PNG, PDF + generator), AI-assisted coding note
@@ -162,7 +180,9 @@ docs/              design note, architecture diagram (draw.io, PNG, PDF + genera
 
 ## Known limitations
 
-- Backend systems are mocked (`server/app/care/backend.py`); each tool is a thin adapter to replace with a real API.
+- Backend systems are mocked (`enterprise/`), but behind the same kind of REST contract a gateway would expose:
+  ownership enforced per customer, idempotent writes, bearer auth. Pointing `ENTERPRISE_API_URL` at real APIs is
+  the integration step.
 - Browser calls only. Phone calls (Amazon Connect or Twilio/Exotel media streams into the same pipeline) are the next
   step; the architecture shows where they plug in.
 - The handover is a queue entry plus a callback, not a live warm transfer: the browser call ends after the handover
