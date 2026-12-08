@@ -7,8 +7,9 @@
   <link rel="stylesheet" href="/src/styles.css" />
 </head>
 <body>
+  <div id="backdrop" class="backdrop" aria-hidden="true"></div>
   <header class="top">
-    <div class="brand">BMW <span>Customer care · concept demo</span></div>
+    <div class="brand"><i class="dot"></i>BMW <span>Customer care · concept demo</span></div>
     <a class="toplink" href="/console" target="_blank" rel="noopener">Agent console ↗</a>
   </header>
   <main class="caller">
@@ -23,6 +24,10 @@
           <button id="call" class="primary">Start call</button>
           <button id="hangup" class="danger" hidden>Hang up</button>
         </div>
+      </div>
+      <div class="stage">
+        <div id="orb" class="orb" aria-hidden="true"></div>
+        <p id="caption" class="caption" data-mode="idle" aria-live="polite">Lena is ready when you are</p>
       </div>
       <div id="transcript" class="transcript" aria-live="polite">
         <p class="empty">Press <b>Start call</b> and speak, or type below.</p>
@@ -41,13 +46,13 @@
       <section class="panel demo">
         <h2>Try these</h2>
         <ul>
-          <li><b>Delayed delivery</b>: “My X5 hasn't been delivered, order 2041.”</li>
-          <li><b>Wallbox (safe fix)</b>: “My iX won't charge on my home wallbox, my number is 99200 33003.”</li>
-          <li><b>Wallbox (safety)</b>: “Wallbox CHG-7702 is sparking.”</li>
-          <li><b>App outage</b>: “Remote climatisation isn't working in the My BMW app, order 2041.”</li>
-          <li><b>Service due</b>: “Is my X5 due for a service? My number is 90000 44004.”</li>
-          <li><b>Warranty dispute</b>: “My suspension claim on the X5 was rejected, number 90000 44004.”</li>
-          <li><b>Escalation</b>: “I want a refund” · “Let me talk to a manager”.</li>
+          <li><b>Delayed delivery</b>“My X5 hasn't been delivered, order 2041.”</li>
+          <li><b>Wallbox (safe fix)</b>“My iX won't charge on my home wallbox, my number is 99200 33003.”</li>
+          <li><b>Wallbox (safety)</b>“Wallbox CHG-7702 is sparking.”</li>
+          <li><b>App outage</b>“Remote climatisation isn't working in the My BMW app, order 2041.”</li>
+          <li><b>Service due</b>“Is my X5 due for a service? My number is 90000 44004.”</li>
+          <li><b>Warranty dispute</b>“My suspension claim on the X5 was rejected, number 90000 44004.”</li>
+          <li><b>Escalation</b>“I want a refund” · “Let me talk to a manager”.</li>
         </ul>
       </section>
     </aside>
