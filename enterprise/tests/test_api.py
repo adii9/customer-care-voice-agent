@@ -1,18 +1,33 @@
 """The enterprise API contract: lookups, ownership, safe actions, idempotency and auth."""
 
+import os
+
 import httpx
 import pytest
 
 from mock_enterprise.api import create_app
+from mock_enterprise.data import demo_backend
 
 
 def client(app):
     return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://enterprise")
 
 
-@pytest.fixture
-async def api():
-    async with client(create_app(token="")) as c:
+def _stores():
+    """The in-memory store always; PostgreSQL too when TEST_DATABASE_URL points at a database (CI runs both)."""
+    yield "memory"
+    if os.environ.get("TEST_DATABASE_URL"):
+        yield "postgres"
+
+
+@pytest.fixture(params=list(_stores()))
+async def api(request):
+    if request.param == "postgres":
+        from mock_enterprise.pg import PgBackend
+        store = PgBackend(os.environ["TEST_DATABASE_URL"])  # seeds fresh fixtures
+    else:
+        store = demo_backend()
+    async with client(create_app(store, token="")) as c:
         yield c
 
 

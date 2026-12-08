@@ -20,7 +20,7 @@ for a person or is very upset, or when it isn't confident it understands.
 - **Enterprise systems:** mock CRM, orders, Wallbox telemetry, connected services and warranty as a REST API in their
   own container (`enterprise/`), behind the same contract a gateway would expose
 - **Media loop:** Pipecat (WebRTC, Silero VAD, Smart Turn end-of-turn detection, barge-in, streaming TTS)
-- **Deployment:** Docker Compose (two containers); AWS ECS Fargate in `eu-central-1` via Terraform (ALB + WAF,
+- **Deployment:** Docker Compose (three containers: agent, enterprise API, PostgreSQL); AWS ECS Fargate in `eu-central-1` via Terraform (ALB + WAF,
   Secrets Manager, DynamoDB, SQS, CloudWatch)
 
 ![Architecture](docs/architecture/architecture.png)
@@ -69,8 +69,9 @@ cp server/.env.example server/.env    # then fill in ANTHROPIC_API_KEY
 docker compose up --build
 ```
 
-This starts two containers: `enterprise` (the mock BMW enterprise systems and their data as a REST API on
-<http://localhost:8100>: every record as live tables at `/`, OpenAPI docs at `/docs`) and `agent` (voice agent, caller page and console). Open
+This starts three containers: `db` (PostgreSQL with the mock BMW data, seeded on start; on `127.0.0.1:5433`),
+`enterprise` (the mock BMW enterprise systems as a REST API over that database on <http://localhost:8100>: every
+record as live tables at `/`, OpenAPI docs at `/docs`) and `agent` (voice agent, caller page and console). Open
 <http://localhost:8000> (caller) and <http://localhost:8000/console> (agent console). The first build takes a few
 minutes (it bakes the Kokoro (~330 MB) and Whisper `base.en` (~145 MB) models into the image so containers start in seconds). The microphone works on
 `localhost`; from another machine you need HTTPS (see the AWS deploy).
@@ -85,6 +86,7 @@ Requires Python 3.12 with [uv](https://docs.astral.sh/uv/) and Node 22.
 
 ```bash
 cd enterprise && uv sync && uv run python -m mock_enterprise   # enterprise systems API on http://127.0.0.1:8100
+#   (data in memory; for PostgreSQL: docker compose up -d db, then DATABASE_URL=postgresql://care:local-dev-password@127.0.0.1:5433/enterprise)
 cd server && uv sync && uv run python -m app.main              # API + voice on http://127.0.0.1:8000
 cd web && npm install && npm run dev                            # pages on http://localhost:5173 (proxies /api)
 ```

@@ -1,12 +1,35 @@
 # Local run: `docker compose up --build`, then open http://localhost:8000 (caller) and /console (agent console).
 # Keys come from server/.env (copy server/.env.example); nothing secret is baked into either image.
 services:
+  # PostgreSQL holding the mock BMW enterprise data (customers, orders, vehicles, wallboxes, warranty claims, and what
+  # the agent did: bookings, callbacks, resets). Re-seeded by the enterprise service on every start.
+  # Inspect it: docker compose exec db psql -U care -d enterprise -c 'select * from orders'
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: care
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-local-dev-password}
+      POSTGRES_DB: enterprise
+    ports:
+      - "127.0.0.1:5433:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U care -d enterprise"]
+      interval: 3s
+      timeout: 3s
+      retries: 20
+    restart: unless-stopped
+
   # Mock BMW enterprise systems (CRM, orders, charger telemetry, connected services, warranty) as a REST API in their
-  # own container. The agent reaches them only over HTTP; OpenAPI docs at http://localhost:8100/docs.
+  # own container, over the database above. The agent reaches them only over HTTP. Live data page:
+  # http://localhost:8100/ · OpenAPI docs: http://localhost:8100/docs
   enterprise:
     build: ./enterprise
     environment:
       ENTERPRISE_API_TOKEN: ${ENTERPRISE_API_TOKEN:-local-dev-token}
+      DATABASE_URL: postgresql://care:${POSTGRES_PASSWORD:-local-dev-password}@db:5432/enterprise
+    depends_on:
+      db:
+        condition: service_healthy
     ports:
       - "127.0.0.1:8100:8100"
     restart: unless-stopped

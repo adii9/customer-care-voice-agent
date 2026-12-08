@@ -3,7 +3,7 @@ name = "mock-enterprise"
 version = "0.1.0"
 description = "Mock BMW enterprise systems (CRM, orders, charger telemetry, connected services, warranty) as a REST API"
 requires-python = ">=3.12,<3.13"
-dependencies = ["fastapi>=0.115", "uvicorn>=0.30"]
+dependencies = ["fastapi>=0.115", "uvicorn>=0.30", "psycopg[binary]>=3.2"]
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "httpx>=0.27", "ruff>=0.8"]

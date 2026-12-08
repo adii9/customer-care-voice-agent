@@ -35,12 +35,20 @@ class CallbackIn(BaseModel):
     window: Literal["within 2 hours", "today", "tomorrow morning", "tomorrow afternoon"] = "today"
 
 
-def create_app(state: Backend | None = None, *, token: str | None = None) -> FastAPI:
-    """state: the fixtures to serve (a fresh demo set by default). token: required bearer token, if any."""
+def create_app(state=None, *, token: str | None = None) -> FastAPI:
+    """state: the store to serve (Backend in memory or PgBackend); by default PostgreSQL when DATABASE_URL is set,
+    else a fresh in-memory demo set. token: required bearer token, if any."""
     token = os.environ.get("ENTERPRISE_API_TOKEN", "") if token is None else token
     app = FastAPI(title="Mock BMW enterprise systems", version="1.0.0",
                   description="CRM, orders, charger telemetry, connected services and warranty (demo fixtures).")
-    app.state.backend = state or demo_backend()
+    if state is None:
+        dsn = os.environ.get("DATABASE_URL", "")
+        if dsn:
+            from mock_enterprise.pg import PgBackend  # PostgreSQL (the compose setup)
+            state = PgBackend(dsn)
+        else:
+            state = demo_backend()  # in memory (local development without a database, tests)
+    app.state.backend = state
     app.state.idempotency: dict[str, dict] = {}
 
     def db(request: Request) -> Backend:
@@ -51,7 +59,7 @@ def create_app(state: Backend | None = None, *, token: str | None = None) -> Fas
             raise HTTPException(401, "missing or wrong bearer token")
 
     def customer(customer_id: str, b: Backend = Depends(db)) -> dict:
-        c = b.customers.get(customer_id)
+        c = b.get_customer(customer_id)
         if c is None:
             raise HTTPException(404, "customer not found")
         return c
@@ -118,7 +126,7 @@ def create_app(state: Backend | None = None, *, token: str | None = None) -> Fas
     @app.post("/v1/callbacks", status_code=201, dependencies=v1)
     async def callback(request: Request, body: CallbackIn, b: Backend = Depends(db),
                        idempotency_key: str | None = Header(default=None)):
-        if body.customer_id and body.customer_id not in b.customers:
+        if body.customer_id and b.get_customer(body.customer_id) is None:
             raise HTTPException(404, "customer not found")
         return once(request, idempotency_key, lambda: b.schedule_callback(body.customer_id, body.reason, body.window))
 
@@ -136,7 +144,7 @@ def create_app(state: Backend | None = None, *, token: str | None = None) -> Fas
     @app.post("/v1/admin/reset-demo", dependencies=v1)
     async def reset_demo(request: Request):
         """Restore the demo fixtures (e.g. between demo runs)."""
-        request.app.state.backend = demo_backend()
+        request.app.state.backend.reset()
         request.app.state.idempotency = {}
         return {"ok": True}
 

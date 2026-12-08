@@ -33,7 +33,8 @@ not a line in a prompt.
    plays immediately.
 4. **Tools.** Lookups and safe actions on the enterprise systems through a REST API (an API gateway in production; a
    mock service in its own container here), all in parallel under a 4-second turn budget. The API scopes every account
-   resource to the identified customer and makes writes idempotent. Results are remembered as `<tool_facts>` for later turns without re-querying.
+   resource to the identified customer and makes writes idempotent. Its data lives in PostgreSQL (a third container
+   locally; Amazon RDS or the real systems' own stores in production). Results are remembered as `<tool_facts>` for later turns without re-querying.
 5. **Speech out.** Target: Amazon Polly neural voices (English and German) in-region. Prototype: Kokoro (82M,
    open-weight) on the task's CPU, about 2.4 s to first audio; hosted streaming TTS is opt-in: Sarvam Bulbul
    `bulbul:v4-flash` with its English customer-support voice (`neha_en_customer`; Sarvam quotes under 250 ms to first audio; Indian English accent) or

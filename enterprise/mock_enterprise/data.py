@@ -59,6 +59,9 @@ class Backend:
 
     # Identification
 
+    def get_customer(self, customer_id: str) -> dict | None:
+        return self.customers.get(customer_id)
+
     def find_customer(self, ref: str) -> dict | None:
         key = normalize_ref(ref)
         if key in self.customers:
@@ -131,6 +134,28 @@ class Backend:
         cb = {"id": f"CB-{700 + len(self.callbacks)}", "customer_id": customer_id, "reason": reason, "window": window}
         self.callbacks.append(cb)
         return cb
+
+
+    # Whole-dataset views (the data page and /v1/admin/data)
+
+    def tables(self) -> dict[str, list[dict]]:
+        return {
+            "customers": list(self.customers.values()),
+            "orders": list(self.orders.values()),
+            "vehicles": list(self.vehicles.values()),
+            "wallboxes": [{**{k: v for k, v in c.items() if k != "fault"}, "fault_code": c["fault"]["code"],
+                           "fault": c["fault"]["description"], "remote_reset_safe": c["fault"]["remote_reset_safe"],
+                           "safety_issue": c["fault"]["safety"]} for c in self.chargers.values()],
+            "warranty_claims": list(self.warranty_claims.values()),
+            "incidents": list(self.incidents),
+            "service_bookings": list(self.bookings),
+            "callbacks": list(self.callbacks),
+            "remote_resets": [{"charger_id": r} for r in self.resets],
+        }
+
+    def reset(self) -> None:
+        fresh = demo_backend()
+        self.__dict__.update(fresh.__dict__)
 
 
 def demo_backend() -> Backend:

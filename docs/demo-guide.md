@@ -1,12 +1,14 @@
 # Demo guide: the mock data and three calls to show
 
-All data lives in the mock enterprise service (`enterprise/mock_enterprise/data.py`), its own container. It is
+All data lives in PostgreSQL (the `db` container), behind the mock enterprise service (its own container). The seed
+is `enterprise/mock_enterprise/data.py`, loaded on every start. It is
 illustrative, not BMW data. Dates are relative to today (set `DEMO_TODAY=YYYY-MM-DD` to pin them). The service resets
 to this data when it restarts, or on `POST /v1/admin/reset-demo`.
 
 **See it live:** <http://localhost:8100/> shows every record as tables and refreshes every 5 seconds, so what the agent
 does during a call (a Wallbox reset, a booking, a callback) appears there. The same data is JSON at
-`/v1/admin/data`, and the API the agent uses is documented at <http://localhost:8100/docs>.
+`/v1/admin/data`, and the API the agent uses is documented at <http://localhost:8100/docs>. Or query the database
+directly: `docker compose exec db psql -U care -d enterprise -c 'select * from orders'`.
 
 ## What is in the mock systems
 

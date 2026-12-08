@@ -4,24 +4,11 @@ from __future__ import annotations
 
 from html import escape
 
-from mock_enterprise.data import TODAY, Backend
+from mock_enterprise.data import TODAY
 
 
-def snapshot(b: Backend) -> dict:
-    return {
-        "today": TODAY.isoformat(),
-        "customers": list(b.customers.values()),
-        "orders": list(b.orders.values()),
-        "vehicles": list(b.vehicles.values()),
-        "wallboxes": [{**{k: v for k, v in c.items() if k != "fault"}, "fault_code": c["fault"]["code"],
-                       "fault": c["fault"]["description"], "remote_reset_safe": c["fault"]["remote_reset_safe"],
-                       "safety_issue": c["fault"]["safety"]} for c in b.chargers.values()],
-        "warranty_claims": list(b.warranty_claims.values()),
-        "incidents": list(b.incidents),
-        "service_bookings": list(b.bookings),
-        "callbacks": list(b.callbacks),
-        "remote_resets": [{"charger_id": r} for r in b.resets],
-    }
+def snapshot(b) -> dict:
+    return {"today": TODAY.isoformat(), **b.tables()}
 
 
 TITLES = {"customers": "Customers (CRM)", "orders": "Orders", "vehicles": "Vehicles", "wallboxes": "Wallboxes (telemetry)",
@@ -39,7 +26,7 @@ def _table(rows: list[dict]) -> str:
     return f"<table><thead><tr>{head}</tr></thead><tbody>{body}</tbody></table>"
 
 
-def render_tables(b: Backend) -> str:
+def render_tables(b) -> str:
     snap = snapshot(b)
     sections = "".join(f"<h2>{escape(TITLES[k])} <span>{len(v)}</span></h2>{_table(v)}"
                        for k, v in snap.items() if k != "today")

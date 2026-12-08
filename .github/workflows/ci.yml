@@ -25,6 +25,18 @@ jobs:
     defaults:
       run:
         working-directory: enterprise
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: care
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: enterprise
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U care -d enterprise" --health-interval 3s --health-timeout 3s --health-retries 20
+    env:
+      TEST_DATABASE_URL: postgresql://care:ci@localhost:5432/enterprise
     steps:
       - uses: actions/checkout@v4
       - uses: astral-sh/setup-uv@v6
