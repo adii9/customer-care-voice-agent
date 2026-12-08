@@ -1,7 +1,17 @@
 """Local Whisper STT sharing one loaded model across calls."""
 
-from pipecat.services.whisper.stt import WhisperSTTService
-from pipecat.transcriptions.language import Language
+import importlib.util
+import platform
+import sys
+import types
+
+# Pipecat 1.15's whisper module also imports mlx_whisper on Apple Silicon and fails without it, though we only use
+# faster-whisper. Stand in an empty module there so a local run on a Mac works without installing MLX.
+if platform.system() == "Darwin" and platform.machine() == "arm64" and importlib.util.find_spec("mlx_whisper") is None:
+    sys.modules.setdefault("mlx_whisper", types.ModuleType("mlx_whisper"))
+
+from pipecat.services.whisper.stt import WhisperSTTService  # noqa: E402
+from pipecat.transcriptions.language import Language  # noqa: E402
 
 # Biases Whisper towards the words this domain needs (ids, model names) without constraining what callers say.
 INITIAL_PROMPT = ("Volt Motors customer care call about a Volt S or Volt X electric car: delivery, order number "

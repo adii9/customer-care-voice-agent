@@ -136,9 +136,13 @@ def build_router() -> APIRouter:
 
     @router.patch("/calls/offer")
     async def ice(request: Request, raw: Any = Body(...)):
-        from pipecat.transports.smallwebrtc.request_handler import SmallWebRTCPatchRequest
+        from pipecat.transports.smallwebrtc.request_handler import IceCandidate, SmallWebRTCPatchRequest
 
-        body = SmallWebRTCPatchRequest(**raw)
+        try:  # a dataclass: the candidates must be built explicitly, or they stay dicts
+            body = SmallWebRTCPatchRequest(pc_id=raw["pc_id"],
+                                           candidates=[IceCandidate(**c) for c in raw.get("candidates", [])])
+        except (KeyError, TypeError) as e:
+            raise HTTPException(400, "Invalid ICE candidate request.") from e
         if body.pc_id not in request.app.state.active_pcs:
             raise HTTPException(404, "Unknown call.")
         await request.app.state.webrtc_handler.handle_patch_request(body)

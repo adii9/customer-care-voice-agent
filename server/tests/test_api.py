@@ -124,3 +124,24 @@ async def test_aws_store_writes_dynamodb_and_sqs():
     kinds = [k for k, _ in calls]
     assert kinds == ["ddb", "ddb", "sqs", "ddb"]  # the claim updates DynamoDB but isn't re-queued
     assert all("expires_at" in kw["Item"] for k, kw in calls if k == "ddb")
+
+
+async def test_ice_patch_passes_candidate_objects(client_for):
+    app, _ = make_app([])
+    seen = []
+
+    class Handler:
+        async def handle_patch_request(self, req):
+            seen.append(req)
+
+    app.state.webrtc_handler = Handler()
+    app.state.active_pcs = {"pc-1"}
+    cand = {"candidate": "candidate:1 1 udp 2122260223 192.168.1.2 54321 typ host", "sdp_mid": "0",
+            "sdp_mline_index": 0}
+    async with client_for(app) as c:
+        ok = await c.patch("/api/calls/offer", json={"pc_id": "pc-1", "candidates": [cand]})
+        assert ok.status_code == 200
+        assert seen[0].candidates[0].candidate == cand["candidate"] and seen[0].candidates[0].sdp_mline_index == 0
+        assert (await c.patch("/api/calls/offer", json={"candidates": []})).status_code == 400
+        assert (await c.patch("/api/calls/offer", json={"pc_id": "pc-1", "candidates": [{"x": 1}]})).status_code == 400
+        assert (await c.patch("/api/calls/offer", json={"pc_id": "nope", "candidates": []})).status_code == 404
