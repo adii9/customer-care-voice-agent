@@ -65,6 +65,8 @@ def test_analyst_safety_flag_escalates_once():
 
 def test_low_confidence_twice_escalates():
     s = CareSession()
+    for t in ("my car", "it's the thing", "you know, the thing"):
+        s.add_turn("caller", t)
     g = EscalationGuard(s)
     s.update_assessment(Assessment(confidence=0.3))
     assert not g.check_assessment()
@@ -107,3 +109,28 @@ def test_masking():
 def test_spoken_reference(text, ref):
     from app.care.conversation import spoken_reference
     assert spoken_reference(text) == ref
+
+
+def test_low_confidence_early_in_the_call_does_not_escalate():
+    s = CareSession()
+    s.add_turn("caller", "Can you tell me?")
+    s.add_turn("caller", "uh.")
+    g = EscalationGuard(s)
+    s.update_assessment(Assessment(confidence=0.3))
+    g.check_assessment()
+    s.update_assessment(Assessment(confidence=0.3))
+    assert not g.check_assessment() and not g.must_escalate
+
+
+def test_asking_for_a_moment_is_a_pause_not_confusion():
+    s = CareSession()
+    for t in ("Can you tell me?", "uh.", "my car is"):
+        s.add_turn("caller", t)
+    g = EscalationGuard(s)
+    s.update_assessment(Assessment(confidence=0.3))
+    g.check_assessment()
+    s.add_turn("caller", "Give me one moment.")
+    g.check_utterance("Give me one moment.")
+    assert any("asked for a moment" in n for n in g.take_notes())
+    s.update_assessment(Assessment(confidence=0.3))
+    assert not g.check_assessment() and not g.must_escalate

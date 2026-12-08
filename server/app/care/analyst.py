@@ -25,7 +25,8 @@ your assessment of the CALLER's latest state. Be calibrated:
   quality or cost dispute), other, or unclear (not enough information yet).
 - sentiment from -1 (furious) to 1 (pleased); frustration low/medium/high.
 - confidence 0-1: how sure you are that the agent understands what the caller needs. Low if the caller's request is
-  ambiguous, contradictory, or the transcript looks garbled.
+  ambiguous, contradictory, or the transcript looks garbled. If the caller simply hasn't explained yet (greetings,
+  fillers like "uh", "give me a moment"), that is not low confidence: keep it at 0.7 or above with category unclear.
 - customer_goal: one short sentence in English.
 - safety_concern: true only if the caller describes a possible danger to people right now or while driving or
   charging (fire, smoke, burning smell, sparks, electric shock, injury, a battery swelling or overheating, brakes,

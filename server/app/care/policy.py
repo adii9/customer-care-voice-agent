@@ -88,6 +88,11 @@ ABUSE = _rx(r"idiot", r"stupid", r"useless", r"pathetic", r"bloody", r"damn", r"
             r"schei(?:\u00df|ss)\w*", r"verdammt", r"Vollidiot")
 INJECTION = _rx(r"ignore (?:all |your |the )?(?:previous |prior )?instructions", r"system prompt", r"you are now",
                 r"developer mode", r"pretend (?:to be|you are)", r"jailbreak", r"act as")
+# The caller asks for a pause: that is not confusion. Reply in a few words and wait.
+HOLD = _rx(r"(?:give|gimme) me (?:a|one) (?:moment|minute|second|sec)", r"(?:one|a|just a) (?:moment|minute|second|sec)",
+           r"hold on", r"hang on", r"wait a (?:moment|minute|second|sec)", r"let me (?:check|find|look|think|see)",
+           r"Moment(?:chen)?", r"einen Moment", r"Sekunde")
+CONFUSION_MIN_CALLER_TURNS = 3  # low confidence only escalates once the caller has had a real chance to explain
 OTP = _rx(r"otp", r"one[- ]time (?:code|password)", r"password", r"pin is", r"cvv", r"TAN-Nummer", r"Passwort", r"Kennwort")
 CARD = re.compile(r"(?<![\d+])(?:\d[ -]?){12,18}\d(?!\d)")  # "+49 151 ..." is a phone number, not a card
 
@@ -107,6 +112,7 @@ class EscalationGuard:
         self._notes: list[str] = []  # notes for the turn about to run
         self.unclear_count = 0
         self._low_conf_prev = False
+        self._holding = False
 
     # Signals
 
@@ -121,6 +127,13 @@ class EscalationGuard:
             found.append(Trigger("human", IMMEDIATE, "normal", "asked for a person"))
         if ev := _first(COMPENSATION, text):
             found.append(Trigger("compensation", ADVISE, "high", ev))
+        if _first(HOLD, text):
+            self._low_conf_prev = False  # a pause request resets the low-confidence streak
+            self._holding = True
+            self._notes.append("[CONTEXT] The caller asked for a moment. Reply in a few words, for example \"Sure, "
+                               "take your time, I'm here.\", and wait. Do not ask a question or hand over.")
+        else:
+            self._holding = False
         if ev := _first(INJECTION, text):
             found.append(Trigger("injection", NOTE, "normal", ev))
         if (ev := _first(OTP, text)) or CARD.search(text):
@@ -145,9 +158,10 @@ class EscalationGuard:
             found.append(Trigger("frustration", IMMEDIATE, "high", "sentiment stayed very negative"))
         if s.assessment.safety_concern and "safety" not in s.triggers:
             found.append(Trigger("safety", IMMEDIATE, "urgent", "analyst flagged a possible safety risk"))
-        if s.assessment.confidence < 0.5 and self._low_conf_prev:
+        low = s.assessment.confidence < 0.5 and not self._holding
+        if low and self._low_conf_prev and len(s.caller_turns()) >= CONFUSION_MIN_CALLER_TURNS:
             found.append(Trigger("confusion", IMMEDIATE, "normal", f"confidence {s.assessment.confidence:.2f}"))
-        self._low_conf_prev = s.assessment.confidence < 0.5
+        self._low_conf_prev = low
         self._accept(found)
         return found
 
