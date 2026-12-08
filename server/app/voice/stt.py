@@ -14,8 +14,8 @@ from pipecat.services.whisper.stt import WhisperSTTService  # noqa: E402
 from pipecat.transcriptions.language import Language  # noqa: E402
 
 # Biases Whisper towards the words this domain needs (ids, model names) without constraining what callers say.
-INITIAL_PROMPT = ("Volt Motors customer care call about a Volt S or Volt X electric car: delivery, order number "
-                  "ORD-2041, home charger CHG-7701, the app, warranty claim WC-311, refund.")
+INITIAL_PROMPT = ("BMW customer care call about a BMW X5, 3 Series, iX or i4, the My BMW app or a Wallbox: "
+                  "delivery, order number ORD-2041, home charger CHG-7701, the app, warranty claim WC-311, refund.")
 
 
 class SharedWhisperSTT(WhisperSTTService):

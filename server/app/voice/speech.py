@@ -12,7 +12,8 @@ from pipecat.services.tts_service import TTSService
 from app.config import Settings
 
 # Recognition hints for Sarvam (saaras:v4): the brand, models and id formats callers read out.
-SARVAM_KEYTERMS = ["Volt Motors", "Volt S", "Volt X", "ORD-2041", "CHG-7701", "CHG-7702", "WC-311"]
+SARVAM_KEYTERMS = ["BMW", "My BMW app", "iX", "i4", "i5", "X5", "xDrive", "Wallbox", "Service Inclusive", "ORD-2041",
+                   "CHG-7701", "CHG-7702", "WC-311"]
 
 # Deepgram recommends ~100 ms endpointing for code-switching; short enough that the final transcript lands right after
 # the caller stops (Smart Turn decides when the turn is really over).

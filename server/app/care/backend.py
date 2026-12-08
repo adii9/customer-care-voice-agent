@@ -1,5 +1,8 @@
 """Mock customer-care backend: the CRM, order, charger, connected-services and warranty systems the agent calls.
 
+Unofficial concept demo, not affiliated with or endorsed by BMW. Every customer, order, VIN, fault, incident and
+warranty figure here is illustrative, not BMW data or BMW policy.
+
 In production each of these is a separate system behind its own API (see docs/architecture.md). Here they are
 in-memory fixtures with the same shape of answers, so the conversation and the guardrails can be exercised end to
 end. Every lookup is keyed the way a caller can actually identify themselves on the phone: registered phone number,
@@ -119,47 +122,54 @@ def demo_backend() -> Backend:
                       "language": "en", "tier": "standard"},
     }
     b.orders = {
-        "ORD-2041": {"id": "ORD-2041", "customer_id": "CUST-1001", "model": "Volt S Long Range", "colour": "Pearl White",
+        "ORD-2041": {"id": "ORD-2041", "customer_id": "CUST-1001", "model": "BMW X5 xDrive40i M Sport", "colour": "Mineral White",
                      "status": "delayed", "promised_date": "2026-11-20", "current_eta": "2026-12-18",
-                     "delay_reason": "battery pack shipment held at port; vehicle allocated, awaiting final assembly",
-                     "dealer": "Indiranagar, Bengaluru", "delay_notifications_sent": 0, "booking_amount_paid": True},
-        "ORD-2042": {"id": "ORD-2042", "customer_id": "CUST-1002", "model": "Volt X", "colour": "Graphite",
+                     "delay_reason": "imported option package held at port; vehicle allocated, awaiting final fitment",
+                     "dealer": "BMW dealer partner, Indiranagar, Bengaluru", "delay_notifications_sent": 0, "booking_amount_paid": True},
+        "ORD-2042": {"id": "ORD-2042", "customer_id": "CUST-1002", "model": "BMW i4 eDrive40", "colour": "Brooklyn Grey",
                      "status": "in_transit", "promised_date": "2026-12-10", "current_eta": "2026-12-10",
-                     "delay_reason": None, "dealer": "Saket, New Delhi", "delay_notifications_sent": 0,
+                     "delay_reason": None, "dealer": "BMW dealer partner, Saket, New Delhi", "delay_notifications_sent": 0,
                      "booking_amount_paid": True},
     }
     b.vehicles = {
-        "MA1VS26EV00012345": {"vin": "MA1VS26EV00012345", "customer_id": "CUST-1003", "model": "Volt S",
-                              "delivered": "2025-03-14", "odometer_km": 18400},
-        "MA1VX26EV00067890": {"vin": "MA1VX26EV00067890", "customer_id": "CUST-1004", "model": "Volt X",
-                              "delivered": "2024-08-02", "odometer_km": 41200},
+        "WBY11CF02C0123456": {"vin": "WBY11CF02C0123456", "customer_id": "CUST-1003", "model": "BMW iX xDrive50",
+                              "powertrain": "electric", "delivered": "2025-03-14", "odometer_km": 18400,
+                              "service_package": "BMW Service Inclusive (demo: active until 2028-03-13)",
+                              "next_service": "due in about 6,000 km (condition based)"},
+        "WBA21EV03R0067890": {"vin": "WBA21EV03R0067890", "customer_id": "CUST-1004", "model": "BMW X5 xDrive50e",
+                              "powertrain": "plug-in hybrid", "delivered": "2024-08-02", "odometer_km": 41200,
+                              "service_package": None, "next_service": "overdue: engine oil service"},
     }
     b.chargers = {
-        "CHG-7701": {"id": "CHG-7701", "customer_id": "CUST-1003", "type": "7.4 kW home wallbox", "status": "faulted",
+        "CHG-7701": {"id": "CHG-7701", "customer_id": "CUST-1003", "type": "BMW Wallbox, 7.4 kW (home)", "status": "faulted",
                      "fault": {"code": "E-07", "description": "lost connection to the vehicle during the handshake",
                                "remote_reset_safe": True, "safety": False},
                      "firmware": "3.2.1", "last_session": "2026-12-07T22:10:00+05:30"},
-        "CHG-7702": {"id": "CHG-7702", "customer_id": "CUST-1004", "type": "7.4 kW home wallbox", "status": "faulted",
+        "CHG-7702": {"id": "CHG-7702", "customer_id": "CUST-1004", "type": "BMW Wallbox, 7.4 kW (home)", "status": "faulted",
                      "fault": {"code": "E-21", "description": "ground fault / earth leakage detected",
                                "remote_reset_safe": False, "safety": True},
                      "firmware": "3.2.1", "last_session": "2026-12-07T19:40:00+05:30"},
     }
     b.incidents = [
-        {"id": "INC-88", "service": "remote climate and lock", "region": "KA", "status": "investigating",
-         "summary": "Remote commands time out for some vehicles in Karnataka", "workaround": "Use the key card or the "
-         "vehicle screen; app commands will recover automatically", "eta_fix": "2026-12-08T18:00:00+05:30"},
+        {"id": "INC-88", "service": "My BMW app remote services (climatisation, lock)", "region": "KA",
+         "status": "investigating", "summary": "Remote commands from the My BMW app time out for some vehicles in "
+         "Karnataka", "workaround": "Use the key or the vehicle's own controls; app commands will recover "
+         "automatically", "eta_fix": "2026-12-08T18:00:00+05:30"},
     ]
     b.warranty_claims = {
-        "WC-311": {"id": "WC-311", "customer_id": "CUST-1004", "vin": "MA1VX26EV00067890",
+        "WC-311": {"id": "WC-311", "customer_id": "CUST-1004", "vin": "WBA21EV03R0067890",
                    "part": "rear suspension arm", "status": "rejected", "reason": "damage assessed as impact damage",
                    "filed": "2026-11-28", "appealable_until": "2026-12-28"},
     }
     return copy.deepcopy(b)
 
 
+# Illustrative demo values, not BMW's actual warranty terms (the owner's warranty documents are authoritative).
 WARRANTY_TERMS = {
-    "vehicle": "3 years or 100,000 km, whichever comes first",
-    "battery_and_drive_unit": "8 years or 160,000 km, 70% capacity retention",
-    "home_charger": "2 years",
+    "note": "demo values for this concept prototype; the owner's warranty documents are authoritative",
+    "vehicle": "2 years, unlimited kilometres (demo value)",
+    "high_voltage_battery": "8 years or 160,000 km for EVs and plug-in hybrids (demo value)",
+    "wallbox": "2 years (demo value)",
+    "service_package": "BMW Service Inclusive covers scheduled maintenance for the term bought; repairs are separate",
     "exclusions": "impact damage, unauthorised modifications, commercial use",
 }

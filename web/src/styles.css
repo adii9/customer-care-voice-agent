@@ -9,6 +9,7 @@ body { margin: 0; }
 h1 { font-size: 1.3rem; margin: 0; } h2 { font-size: 1.05rem; margin: 0 0 .6rem; } h3 { font-size: .9rem; margin: 1rem 0 .3rem; color: var(--muted); text-transform: uppercase; letter-spacing: .03em; }
 .muted { color: var(--muted); font-size: .88rem; margin: .2rem 0 0; }
 .top { display: flex; justify-content: space-between; align-items: center; padding: .8rem 1.4rem; background: #111827; color: #fff; }
+.disclaimer { margin: 0; padding: .4rem 1.4rem; background: #fef3c7; color: #78350f; font-size: .82rem; }
 .brand { font-weight: 700; } .brand span { font-weight: 400; opacity: .7; margin-left: .4rem; }
 .toplink { color: #cbd5e1; text-decoration: none; font-size: .9rem; }
 .panel { background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 1rem 1.2rem; }

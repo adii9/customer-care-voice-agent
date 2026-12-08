@@ -52,7 +52,8 @@ def build_tools(conv: CareConversation) -> list[BaseTool]:
         v = b.vehicle_for(c["id"])
         return _j({"found": True, "customer_id": c["id"], "first_name": c["name"].split()[0],
                    "phone": mask_phone(c["phone"]), "region": c["region"], "orders": orders, "chargers": chargers,
-                   "vehicle": {"model": v["model"], "vin": v["vin"], "delivered": v["delivered"]} if v else None})
+                   "vehicle": {k: v.get(k) for k in ("model", "vin", "powertrain", "delivered", "odometer_km",
+                                                       "service_package", "next_service")} if v else None})
 
     @tool
     async def get_order_status(order_id: str) -> str:
@@ -109,8 +110,8 @@ def build_tools(conv: CareConversation) -> list[BaseTool]:
                         (f": {incidents[0]['summary']}" if incidents else ""))
         return _j({"region": c["region"], "incidents": incidents, "fix_steps": [
             "Update the app to the latest version", "Sign out and sign back in",
-            "Check the vehicle has mobile signal (not in a basement)", "Restart the vehicle screen (hold both scroll "
-            "buttons 10 s while parked)"], "issue": issue})
+            "Check the vehicle has mobile signal (not in a basement)", "Restart the vehicle's infotainment system as the "
+            "owner's handbook describes (while parked)"], "issue": issue})
 
     @tool
     async def get_warranty_info(topic: str) -> str:

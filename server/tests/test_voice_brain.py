@@ -11,7 +11,7 @@ from tests.fake_chat import tool_reply
 def ctx(text):
     return LLMContextFrame(context=LLMContext(messages=[
         {"role": "user", "content": "(caller connected)"},
-        {"role": "assistant", "content": "Hello, thank you for calling Volt Motors customer care."},
+        {"role": "assistant", "content": "Hello, thank you for calling BMW customer care."},
         {"role": "user", "content": text},
     ]))
 

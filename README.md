@@ -1,7 +1,12 @@
-# Customer-care voice agent
+# Customer-care voice agent (BMW concept demo)
 
-A first-contact voice agent for an electric-vehicle maker's customer care. It answers a caller in English, works
-out the complaint (delayed delivery, charging problem, app / connected-services fault, warranty or service
+> **Unofficial concept demo. Not affiliated with, endorsed by or connected to BMW AG or BMW India.** "BMW" and model
+> names are used only to show the idea in a familiar setting. No logos or brand assets are used. Every customer,
+> order, VIN, fault, outage and warranty figure in the mock backend is illustrative, not BMW data or BMW policy.
+
+A first-contact voice agent for a car maker's customer care, shown here for BMW owners in India across the range:
+petrol and diesel (3 Series, 5 Series, X1, X3, X5, M), plug-in hybrids and electric (iX, i4, i5). It answers a caller in
+English, works out the complaint (delayed delivery, charging problem, app / connected-services fault, warranty or service
 dispute), looks things up and takes safe actions, and hands the caller to a human specialist with a concise summary
 when it shouldn't continue on its own: safety risks, legal threats, refund or compensation requests, a caller who asks
 for a person or is very upset, or when it isn't confident it understands.
@@ -25,10 +30,11 @@ live; the **Agent console** (`/console`) shows handovers as they arrive. The moc
 
 | Say | What happens |
 |---|---|
-| "My car hasn't been delivered, order 2041." | Identifies Priya, finds the order 28 days late (battery pack held at port), apologises, gives the new ETA, offers a delivery-team callback. **Resolved, no handover.** |
-| "My home charger stopped working, my number is 99200 33003." | Runs diagnostics: fault E-07, safe to reset remotely. Asks permission, tells you to unplug, resets it. **Resolved.** |
-| "Charger CHG-7702 is sparking." | Safety rule fires before the model answers: safety instruction (stop, keep away, call 112), **urgent handover**. Diagnostics would also show E-21 earth leakage, which can't be reset remotely. |
-| "Remote climate isn't working in the app, order 2041." | Finds the open incident in Karnataka, explains the workaround and expected fix time. |
+| "My X5 hasn't been delivered, order 2041." | Identifies Priya, finds her X5 xDrive40i 28 days late (an imported option package held at port), apologises, gives the new ETA, offers a delivery-team callback. **Resolved, no handover.** |
+| "My iX won't charge on my home wallbox, my number is 99200 33003." | Runs diagnostics on her BMW Wallbox: fault E-07, safe to reset remotely. Asks permission, tells you to unplug, resets it. **Resolved.** |
+| "Wallbox CHG-7702 is sparking." | Safety rule fires before the model answers: safety instruction (stop, keep away, call 112), **urgent handover**. Diagnostics would also show E-21 earth leakage, which can't be reset remotely. |
+| "Remote climatisation isn't working in the My BMW app, order 2041." | Finds the open app incident in Karnataka, explains the workaround and expected fix time. |
+| "Is my X5 due for a service? My number is 90000 44004." | Reads the vehicle record (X5 xDrive50e plug-in hybrid, oil service overdue) and offers a dealer-partner visit. **Resolved with a booking.** |
 | "My suspension warranty claim was rejected, number 90000 44004." | Explains claim WC-311 (rejected as impact damage) and the appeal window; hands over if you dispute it. |
 | "I want a refund" · "Let me talk to a manager" · "I'll send a legal notice" | **Handover** with the right priority and a summary; the agent never promises money. |
 

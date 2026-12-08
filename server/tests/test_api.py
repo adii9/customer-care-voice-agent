@@ -43,7 +43,7 @@ async def test_text_journey_to_handover_and_console(client_for):
     ]])
     async with client_for(app) as c:
         start = (await c.post("/api/text/sessions")).json()
-        assert "Volt Motors" in start["reply"]
+        assert "BMW" in start["reply"]
         sid = start["session_id"]
         r1 = (await c.post(f"/api/text/sessions/{sid}/turns", json={"text": "Where is my car? Order 2041"})).json()
         assert r1["case"]["customer"]["name"] == "Priya Sharma" and not r1["ended"]
