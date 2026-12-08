@@ -1,5 +1,5 @@
-"""Speech services. STT: Sarvam streaming (default with SARVAM_API_KEY), local Whisper (default without one) or
-Deepgram streaming. TTS: Sarvam Bulbul (default with the key), local Kokoro (default without) or Deepgram Aura.
+"""Speech services. STT: local Whisper (default), or hosted streaming Sarvam or Deepgram (opt-in). TTS: local Kokoro
+(default), or hosted Sarvam Bulbul (a customer-support voice) or Deepgram Aura (opt-in).
 
 Each sits behind Pipecat's STTService / TTSService interface, so swapping a provider is a setting, not a code change.
 The local models are loaded once per process and shared by every call (loading per call would cost seconds and

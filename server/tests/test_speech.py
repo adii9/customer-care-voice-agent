@@ -56,7 +56,7 @@ def test_make_sarvam_services_use_the_configured_models():
     stt, tts = make_stt(s), make_tts(s, kokoro=None)
     assert isinstance(stt, SarvamSTTService) and stt._settings.model == "saaras:v4"
     assert stt._keyterms == SARVAM_KEYTERMS
-    assert isinstance(tts, SarvamTTSService) and tts._settings.model == "bulbul:v3" and tts._settings.voice == "kavya"
+    assert isinstance(tts, SarvamTTSService) and tts._settings.model == "bulbul:v4-flash" and tts._settings.voice == "kavya"
 
 
 def test_deepgram_is_optional_but_needs_its_key():

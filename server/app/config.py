@@ -28,8 +28,9 @@ class Settings(BaseSettings):
     stt_provider: Literal["sarvam", "whisper", "deepgram"] | None = None
     sarvam_api_key: SecretStr = SecretStr("")
     sarvam_stt_model: str = "saaras:v4"
-    sarvam_tts_model: str = "bulbul:v3"
-    sarvam_tts_voice: str = "ritu"
+    sarvam_tts_model: str = "bulbul:v4-flash"  # low latency (<250 ms to first audio per Sarvam)
+    sarvam_tts_voice: str = "neha_en_customer"  # an English "customer support" style voice (also: ishita_, shalini_,
+    #                                             simran_en_customer); Sarvam's voices are all Indian English
     whisper_model: str = "base.en"  # English-only; small.en / distil-medium.en are more accurate and slower
     whisper_compute_type: str = "int8"
     whisper_cpu_threads: int = 0  # 0 = let CTranslate2 decide

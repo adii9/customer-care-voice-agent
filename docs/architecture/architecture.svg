@@ -1,18 +1,18 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1900" height="1180" viewBox="0 0 1900 1180" font-family="Helvetica, Arial, sans-serif">
 <defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#4a5568"/></marker><marker id="arrm" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" fill="#d13212"/></marker></defs>
 <rect width="1900" height="1180" fill="#ffffff"/>
-<text x="40" y="42" font-size="24" font-weight="700" fill="#16191f">Customer-care voice agent · target architecture</text>
+<text x="40" y="42" font-size="24" font-weight="700" fill="#16191f">BMW Customer Care voice agent (concept) · target architecture</text>
 <text x="40" y="66" font-size="13" fill="#545b64">Numbers follow one complaint: 1 audio in · 2 speech to text · 3 guard + agent turn · 4 tools · 5 speech out · 6 escalation → handover · 7 specialist</text>
-<rect x="700" y="84" width="960" height="116" rx="10" fill="none" stroke="#545b64" stroke-width="1.6" stroke-dasharray='6 4'/>
-<text x="712" y="104" font-size="13" font-weight="700" fill="#545b64">External AI APIs (HTTPS, via NAT)</text>
+<rect x="700" y="84" width="850" height="116" rx="10" fill="none" stroke="#545b64" stroke-width="1.6" stroke-dasharray='6 4'/>
+<text x="712" y="104" font-size="13" font-weight="700" fill="#545b64">AWS AI services · eu-central-1 · via VPC endpoints</text>
 <rect x="290" y="216" width="1270" height="940" rx="10" fill="none" stroke="#232f3e" stroke-width="1.6" stroke-dasharray='8 4'/>
-<text x="302" y="236" font-size="13" font-weight="700" fill="#232f3e">AWS · ap-south-1 (Mumbai)</text>
+<text x="302" y="236" font-size="13" font-weight="700" fill="#232f3e">AWS · eu-central-1 (Frankfurt) · data stays in the EU</text>
 <rect x="550" y="250" width="990" height="560" rx="10" fill="none" stroke="#1d8102" stroke-width="1.6" stroke-dasharray='6 4'/>
 <text x="562" y="270" font-size="13" font-weight="700" fill="#1d8102">VPC · private subnets in 2 AZs · NAT per AZ</text>
 <rect x="570" y="285" width="950" height="505" rx="10" fill="#fffaf2" stroke="#e07b00" stroke-width="1.6" />
 <text x="582" y="305" font-size="13" font-weight="700" fill="#e07b00">ECS Fargate service · voice agent task (×N, autoscaled on CPU)</text>
-<rect x="1590" y="330" width="290" height="400" rx="10" fill="none" stroke="#545b64" stroke-width="1.6" stroke-dasharray='6 4'/>
-<text x="1602" y="350" font-size="13" font-weight="700" fill="#545b64">Enterprise systems (mocked here)</text>
+<rect x="1590" y="330" width="290" height="410" rx="10" fill="none" stroke="#545b64" stroke-width="1.6" stroke-dasharray='6 4'/>
+<text x="1602" y="350" font-size="13" font-weight="700" fill="#545b64">Enterprise (mock: own container)</text>
 <polyline points="240,425 280,425 280,370 320,370" fill="none" stroke="#d13212" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrm)"/>
 <polyline points="240,425 280,425 280,450 320,450" fill="none" stroke="#4a5568" stroke-width="1.5"  marker-end="url(#arr)"/>
 <polyline points="520,370 600,370" fill="none" stroke="#d13212" stroke-width="1.5" stroke-dasharray="6 4" marker-end="url(#arrm)"/>
@@ -28,7 +28,7 @@
 <polyline points="1315,370 1340,370" fill="none" stroke="#4a5568" stroke-width="1.5"  marker-end="url(#arr)"/>
 <polyline points="1420,410 1420,425 680,425 680,410" fill="none" stroke="#4a5568" stroke-width="1.5"  marker-end="url(#arr)"/>
 <polyline points="1235,410 1235,470 1420,470 1420,490" fill="none" stroke="#4a5568" stroke-width="1.5"  marker-end="url(#arr)"/>
-<polyline points="1500,530 1590,530" fill="none" stroke="#4a5568" stroke-width="1.5"  marker-end="url(#arr)"/>
+<polyline points="1500,530 1590,530 1590,535" fill="none" stroke="#4a5568" stroke-width="1.5"  marker-end="url(#arr)"/>
 <polyline points="1050,490 1050,410" fill="none" stroke="#4a5568" stroke-width="1.5"  marker-end="url(#arr)"/>
 <polyline points="1235,410 1235,490" fill="none" stroke="#4a5568" stroke-width="1.5"  marker-end="url(#arr)"/>
 <polyline points="1420,570 1420,665 1130,665" fill="none" stroke="#4a5568" stroke-width="1.5"  marker-end="url(#arr)"/>
@@ -65,8 +65,8 @@
 <text x="870" y="427" font-size="11" text-anchor="middle" fill="#4a5568">5 · speech out</text>
 <rect x="1321" y="460" width="14" height="16" rx="3" fill="#ffffff" opacity="0.92"/>
 <text x="1328" y="472" font-size="11" text-anchor="middle" fill="#4a5568">4</text>
-<rect x="1507" y="505" width="76" height="16" rx="3" fill="#ffffff" opacity="0.92"/>
-<text x="1545" y="517" font-size="11" text-anchor="middle" fill="#4a5568">4 · lookups</text>
+<rect x="1516" y="505" width="58" height="16" rx="3" fill="#ffffff" opacity="0.92"/>
+<text x="1545" y="517" font-size="11" text-anchor="middle" fill="#4a5568">4 · REST</text>
 <rect x="1194" y="445" width="82" height="16" rx="3" fill="#ffffff" opacity="0.92"/>
 <text x="1235" y="457" font-size="11" text-anchor="middle" fill="#4a5568">6 · escalate</text>
 <rect x="1030" y="765" width="39" height="16" rx="3" fill="#ffffff" opacity="0.92"/>
@@ -116,7 +116,7 @@
 <text x="680.0" y="377" font-size="11" text-anchor="middle" fill="#414d5c">audio in / out (aiortc)</text>
 <rect x="785" y="330" width="160" height="80" rx="8" fill="#ffffff" stroke="#e07b00" stroke-width="1.4"/>
 <text x="865.0" y="347" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Speech to text</text>
-<text x="865.0" y="363" font-size="11" text-anchor="middle" fill="#414d5c">Sarvam stream (or local</text>
+<text x="865.0" y="363" font-size="11" text-anchor="middle" fill="#414d5c">Transcribe (prototype:</text>
 <text x="865.0" y="377" font-size="11" text-anchor="middle" fill="#414d5c">Whisper) · VAD · Smart</text>
 <text x="865.0" y="391" font-size="11" text-anchor="middle" fill="#414d5c">Turn</text>
 <rect x="970" y="330" width="160" height="80" rx="8" fill="#ffffff" stroke="#e07b00" stroke-width="1.4"/>
@@ -130,8 +130,8 @@
 <text x="1235.0" y="384" font-size="11" text-anchor="middle" fill="#414d5c">fillers · time-boxed</text>
 <rect x="1340" y="330" width="160" height="80" rx="8" fill="#ffffff" stroke="#e07b00" stroke-width="1.4"/>
 <text x="1420.0" y="354" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Text to speech</text>
-<text x="1420.0" y="370" font-size="11" text-anchor="middle" fill="#414d5c">Sarvam Bulbul stream (or</text>
-<text x="1420.0" y="384" font-size="11" text-anchor="middle" fill="#414d5c">local Kokoro)</text>
+<text x="1420.0" y="370" font-size="11" text-anchor="middle" fill="#414d5c">Polly neural voice</text>
+<text x="1420.0" y="384" font-size="11" text-anchor="middle" fill="#414d5c">(prototype: local Kokoro)</text>
 <rect x="600" y="490" width="160" height="80" rx="8" fill="#ffffff" stroke="#e07b00" stroke-width="1.4"/>
 <text x="680.0" y="514" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">FastAPI</text>
 <text x="680.0" y="530" font-size="11" text-anchor="middle" fill="#414d5c">offer · text channel ·</text>
@@ -163,28 +163,33 @@
 <text x="1050.0" y="665" font-size="11" text-anchor="middle" fill="#414d5c">customer, actions,</text>
 <text x="1050.0" y="679" font-size="11" text-anchor="middle" fill="#414d5c">promises, triggers</text>
 <rect x="745" y="112" width="240" height="72" rx="8" fill="#eefaf0" stroke="#1d8102" stroke-width="1.4"/>
-<text x="865.0" y="139" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Sarvam STT (saaras:v4)</text>
-<text x="865.0" y="155" font-size="11" text-anchor="middle" fill="#414d5c">streaming, en-IN; audio leaves VPC</text>
-<rect x="1080" y="112" width="310" height="72" rx="8" fill="#eefaf0" stroke="#1d8102" stroke-width="1.4"/>
-<text x="1235.0" y="132" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Claude API</text>
-<text x="1235.0" y="148" font-size="11" text-anchor="middle" fill="#414d5c">agent + analyst: Haiku 5.5 · handover note:</text>
-<text x="1235.0" y="162" font-size="11" text-anchor="middle" fill="#414d5c">Sonnet 5.5</text>
-<rect x="1420" y="112" width="220" height="72" rx="8" fill="#eefaf0" stroke="#1d8102" stroke-width="1.4"/>
-<text x="1530.0" y="139" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Sarvam TTS (bulbul:v3)</text>
-<text x="1530.0" y="155" font-size="11" text-anchor="middle" fill="#414d5c">streaming voice; Deepgram optional</text>
-<rect x="1610" y="365" width="250" height="52" rx="8" fill="#eefaf0" stroke="#1d8102" stroke-width="1.4"/>
-<text x="1735.0" y="396" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">CRM / identity</text>
-<rect x="1610" y="432" width="250" height="52" rx="8" fill="#eefaf0" stroke="#1d8102" stroke-width="1.4"/>
-<text x="1735.0" y="463" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Orders &amp; delivery</text>
-<rect x="1610" y="499" width="250" height="52" rx="8" fill="#eefaf0" stroke="#1d8102" stroke-width="1.4"/>
-<text x="1735.0" y="530" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Charger telemetry (OCPP)</text>
-<rect x="1610" y="566" width="250" height="52" rx="8" fill="#eefaf0" stroke="#1d8102" stroke-width="1.4"/>
-<text x="1735.0" y="597" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Connected-services status</text>
-<rect x="1610" y="633" width="250" height="52" rx="8" fill="#eefaf0" stroke="#1d8102" stroke-width="1.4"/>
-<text x="1735.0" y="664" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Warranty &amp; service (DMS)</text>
+<text x="865.0" y="132" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Amazon Transcribe</text>
+<text x="865.0" y="148" font-size="11" text-anchor="middle" fill="#414d5c">streaming STT, en + de; audio stays in</text>
+<text x="865.0" y="162" font-size="11" text-anchor="middle" fill="#414d5c">AWS EU</text>
+<rect x="1010" y="112" width="300" height="72" rx="8" fill="#eefaf0" stroke="#1d8102" stroke-width="1.4"/>
+<text x="1160.0" y="132" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Amazon Bedrock · Claude</text>
+<text x="1160.0" y="148" font-size="11" text-anchor="middle" fill="#414d5c">Haiku 5.5 agent + analyst · Sonnet 5.5 handover</text>
+<text x="1160.0" y="162" font-size="11" text-anchor="middle" fill="#414d5c">(prototype: Claude API)</text>
+<rect x="1330" y="112" width="200" height="72" rx="8" fill="#eefaf0" stroke="#1d8102" stroke-width="1.4"/>
+<text x="1430.0" y="139" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Amazon Polly</text>
+<text x="1430.0" y="155" font-size="11" text-anchor="middle" fill="#414d5c">neural voices, English + German</text>
+<rect x="1610" y="362" width="250" height="58" rx="8" fill="#fdecea" stroke="#d13212" stroke-width="1.4"/>
+<text x="1735.0" y="375" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">API gateway</text>
+<text x="1735.0" y="391" font-size="11" text-anchor="middle" fill="#414d5c">OAuth scopes per tool · quotas · audit</text>
+<text x="1735.0" y="405" font-size="11" text-anchor="middle" fill="#414d5c">· idempotency</text>
+<rect x="1610" y="435" width="250" height="48" rx="8" fill="#eefaf0" stroke="#1d8102" stroke-width="1.4"/>
+<text x="1735.0" y="464" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">CRM / identity</text>
+<rect x="1610" y="493" width="250" height="48" rx="8" fill="#eefaf0" stroke="#1d8102" stroke-width="1.4"/>
+<text x="1735.0" y="522" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Orders &amp; delivery</text>
+<rect x="1610" y="551" width="250" height="48" rx="8" fill="#eefaf0" stroke="#1d8102" stroke-width="1.4"/>
+<text x="1735.0" y="580" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Wallbox telemetry (OCPP)</text>
+<rect x="1610" y="609" width="250" height="48" rx="8" fill="#eefaf0" stroke="#1d8102" stroke-width="1.4"/>
+<text x="1735.0" y="638" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">ConnectedDrive / My BMW status</text>
+<rect x="1610" y="667" width="250" height="48" rx="8" fill="#eefaf0" stroke="#1d8102" stroke-width="1.4"/>
+<text x="1735.0" y="696" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Warranty &amp; service (dealer DMS)</text>
 <rect x="600" y="850" width="160" height="72" rx="8" fill="#e8f1fd" stroke="#3b48cc" stroke-width="1.4"/>
 <text x="680.0" y="877" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Secrets Manager + KMS</text>
-<text x="680.0" y="893" font-size="11" text-anchor="middle" fill="#414d5c">API keys, console token</text>
+<text x="680.0" y="893" font-size="11" text-anchor="middle" fill="#414d5c">API + console tokens</text>
 <rect x="785" y="850" width="160" height="72" rx="8" fill="#e8f1fd" stroke="#3b48cc" stroke-width="1.4"/>
 <text x="865.0" y="877" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">ECR</text>
 <text x="865.0" y="893" font-size="11" text-anchor="middle" fill="#414d5c">immutable, scanned images</text>
@@ -201,8 +206,8 @@
 <text x="1420.0" y="900" font-size="11" text-anchor="middle" fill="#414d5c">dashboard</text>
 <rect x="1140" y="990" width="190" height="72" rx="8" fill="#f3ecfd" stroke="#7d3fd1" stroke-width="1.4"/>
 <text x="1235.0" y="1010" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Contact-centre routing</text>
-<text x="1235.0" y="1026" font-size="11" text-anchor="middle" fill="#414d5c">Lambda / Connect: skill-based</text>
-<text x="1235.0" y="1040" font-size="11" text-anchor="middle" fill="#414d5c">queue</text>
+<text x="1235.0" y="1026" font-size="11" text-anchor="middle" fill="#414d5c">Connect: skill-based queue, DE</text>
+<text x="1235.0" y="1040" font-size="11" text-anchor="middle" fill="#414d5c">/ EN</text>
 <rect x="1340" y="990" width="160" height="72" rx="8" fill="#fdf0f7" stroke="#c7166f" stroke-width="1.4"/>
 <text x="1420.0" y="1010" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Alarms → SNS</text>
 <text x="1420.0" y="1026" font-size="11" text-anchor="middle" fill="#414d5c">latency p90, errors,</text>
