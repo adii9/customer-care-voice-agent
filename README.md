@@ -30,11 +30,13 @@ Design and trade-offs: [docs/design.md](docs/design.md) · How AI tools were use
 ## What you can try
 
 Open the caller page, press **Start call** and talk (or type). The right-hand panel shows the case record filling in
-live; the **Agent console** (`/console`) shows handovers as they arrive. The mock backend has these customers:
+live; the **Agent console** (`/console`) shows handovers as they arrive. [docs/demo-guide.md](docs/demo-guide.md)
+lists every record in the mock systems, three calls that cover the brief, and how to check what the agent says.
+Quick version:
 
 | Say | What happens |
 |---|---|
-| "My X5 hasn't been delivered, order 2041." | Identifies Julia, finds her X5 xDrive40i 28 days late (an imported option package held at port), apologises, gives the new ETA, offers a delivery-team callback. **Resolved, no handover.** |
+| "My X5 hasn't been delivered, order 2041." | Identifies Emma, finds her X5 xDrive40i 28 days late (an imported option package held at port), apologises, gives the new ETA, offers a delivery-team callback. **Resolved, no handover.** |
 | "My iX won't charge on my home wallbox, my number is 0151 2330 3003." | Runs diagnostics on her BMW Wallbox: fault E-07, safe to reset remotely. Asks permission, tells you to unplug, resets it. **Resolved.** |
 | "Wallbox CHG-7702 is sparking." | Safety rule fires before the model answers: safety instruction (stop, keep away, call 112), **urgent handover**. Diagnostics would also show E-21 earth leakage, which can't be reset remotely. |
 | "Remote climatisation isn't working in the My BMW app, order 2041." | Finds the open app incident in Bavaria, explains the workaround and expected fix time. |

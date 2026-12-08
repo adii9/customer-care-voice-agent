@@ -21,11 +21,11 @@ async def test_delivery_delay_resolved_with_callback(make_conv, store):
         "I'm really sorry your car is late, I know you've been waiting. Could you tell me your order number?",
         tool_reply("find_customer", {"reference": "ORD 2041"}),
         tool_reply("get_order_status", {"order_id": "ORD-2041"}),
-        "Thanks Julia. Your X5 is now expected on the eighteenth of December; an imported option package was held "
+        "Thanks Emma. Your X5 is now expected on the eighteenth of December; an imported option package was held "
         "at port. I'm sorry nobody told you. Would you like a callback from the delivery team?",
         tool_reply("schedule_callback", {"reason": "confirm delivery date for ORD-2041", "window": "today"}),
         "Done. The delivery team will call you today to confirm the date. Anything else?",
-        tool_reply("end_call", {"reason": "resolved"}, text="Thank you for your patience, Julia. Goodbye!"),
+        tool_reply("end_call", {"reason": "resolved"}, text="Thank you for your patience, Emma. Goodbye!"),
     ])
     await conv.text_turn("My car was supposed to be delivered on 20th November and I still don't have it.")
     reply = await conv.text_turn("It's order 2041")
@@ -135,7 +135,7 @@ async def test_other_customers_orders_are_not_shown(make_conv):
 
 async def test_cannot_reset_another_customers_charger(make_conv):
     conv = make_conv([
-        tool_reply("find_customer", {"reference": "ORD-2041"}),  # Julia, who owns no charger
+        tool_reply("find_customer", {"reference": "ORD-2041"}),  # Emma, who owns no charger
         tool_reply("reset_charger", {"charger_id": "CHG-7701"}),  # someone else's charger
         "I can only act on chargers registered to your account.",
     ])
@@ -215,7 +215,7 @@ async def test_handover_falls_back_to_rules_when_the_summary_model_fails(make_co
     h = store.handovers[conv.session.handover_id]
     assert h.summary_source == "rules" and h.priority == "high"
     assert h.category == "unclear"  # no analyst and no category-specific lookup yet
-    assert h.customer["name"] == "Julia Becker" and h.customer["phone"].endswith("1001")
+    assert h.customer["name"] == "Emma Clarke" and h.customer["phone"].endswith("1001")
     assert "*" in h.customer["phone"]  # masked
     assert "escalations desk" in h.suggested_next_action
     assert h.transcript and h.transcript[0]["role"] == "caller"

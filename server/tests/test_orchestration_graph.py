@@ -25,7 +25,7 @@ def make_tool(name: str, result: str = "ok", *, sleep: float = 0.0, log: list | 
 
 
 def start(text="Where is order 1002?"):
-    return {"messages": [SystemMessage("You are Priya."), HumanMessage(text)]}
+    return {"messages": [SystemMessage("You are Lena."), HumanMessage(text)]}
 
 
 async def test_plain_answer_without_tools():

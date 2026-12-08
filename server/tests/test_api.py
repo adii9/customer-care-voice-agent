@@ -49,7 +49,7 @@ async def test_text_journey_to_handover_and_console(client_for):
         assert "BMW" in start["reply"]
         sid = start["session_id"]
         r1 = (await c.post(f"/api/text/sessions/{sid}/turns", json={"text": "Where is my car? Order 2041"})).json()
-        assert r1["case"]["customer"]["name"] == "Julia Becker" and not r1["ended"]
+        assert r1["case"]["customer"]["name"] == "Emma Clarke" and not r1["ended"]
         r2 = (await c.post(f"/api/text/sessions/{sid}/turns", json={"text": "I want compensation"})).json()
         assert r2["ended"] and r2["handover_id"]
         await asyncio.sleep(0)

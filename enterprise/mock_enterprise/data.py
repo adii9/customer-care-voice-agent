@@ -130,13 +130,13 @@ def demo_backend() -> Backend:
     """Fresh fixtures (each call gets its own copy, so one demo can't change another's data)."""
     b = Backend()
     b.customers = {
-        "CUST-1001": {"id": "CUST-1001", "name": "Julia Becker", "phone": "+49 151 4501 1001", "region": "BY",
+        "CUST-1001": {"id": "CUST-1001", "name": "Emma Clarke", "phone": "+49 151 4501 1001", "region": "BY",
                       "language": "en", "tier": "standard"},
-        "CUST-1002": {"id": "CUST-1002", "name": "Jonas Schmidt", "phone": "+49 170 1002 2002", "region": "BE",
+        "CUST-1002": {"id": "CUST-1002", "name": "James Wilson", "phone": "+49 170 1002 2002", "region": "BE",
                       "language": "en", "tier": "standard"},
-        "CUST-1003": {"id": "CUST-1003", "name": "Anna Schneider", "phone": "+49 151 2330 3003", "region": "HH",
+        "CUST-1003": {"id": "CUST-1003", "name": "Sophie Turner", "phone": "+49 151 2330 3003", "region": "HH",
                       "language": "en", "tier": "priority"},
-        "CUST-1004": {"id": "CUST-1004", "name": "Markus Weber", "phone": "+49 160 9440 4004", "region": "NW",
+        "CUST-1004": {"id": "CUST-1004", "name": "Oliver Bennett", "phone": "+49 160 9440 4004", "region": "NW",
                       "language": "en", "tier": "standard"},
     }
     b.orders = {

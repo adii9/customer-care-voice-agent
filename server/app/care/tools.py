@@ -46,8 +46,9 @@ def build_tools(conv: CareConversation) -> list[BaseTool]:
 
     def require_customer() -> dict:
         if s.customer is None:
-            raise ToolException("Caller not identified yet. Ask for their registered phone number or order number "
-                                "and call find_customer first.")
+            raise ToolException("Caller not identified yet. If the caller already gave an order number, charger id or "
+                                "phone number, call find_customer with it now; otherwise ask for one of them. Don't "
+                                "ask for a second identifier.")
         return s.customer
 
     @tool
