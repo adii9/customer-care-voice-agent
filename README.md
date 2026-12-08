@@ -82,7 +82,15 @@ minutes (it bakes the Kokoro (~330 MB) and Whisper `base.en` (~145 MB) models in
 
 The compose file uses host networking because WebRTC audio travels over UDP on random ports. On Linux that just works.
 On Docker Desktop (Mac/Windows) turn on *Settings → Resources → Network → Enable host networking* (Docker Desktop
-4.34+), or use option B. The text channel and the console work without it.
+4.34+). If you can't, keep the data in Docker and run only the agent on your machine (option B):
+
+```bash
+docker compose up -d --build db enterprise    # PostgreSQL + enterprise API on :8100
+(cd web && npm ci && npm run build)            # caller page + console, served by the agent
+cd server && uv sync && uv run python -m app.main   # agent on http://localhost:8000, talks to :8100
+```
+
+The text channel and the console work either way.
 
 ### Option B: local development
 
@@ -117,7 +125,7 @@ API docs: <http://localhost:8000/api/docs>.
 
 ```bash
 cd server
-uv run pytest            # 148 tests, no network: a scripted model drives the real graph, tools, guard and handover
+uv run pytest            # 161 tests, no network: a scripted model drives the real graph, tools, guard and handover
 cd ../enterprise && uv run pytest   # the enterprise API contract: ownership, idempotency, auth
 uv run pytest -m live    # 2 short conversations against the real Claude API (needs ANTHROPIC_API_KEY)
 uv run ruff check .
