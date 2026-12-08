@@ -50,6 +50,11 @@ class Settings(BaseSettings):
     turn_username: str = ""
     turn_credential: SecretStr = SecretStr("")
 
+    # Enterprise systems API (CRM, orders, charger telemetry, warranty): the mock service locally, a gateway in prod
+    enterprise_api_url: str = "http://127.0.0.1:8100"
+    enterprise_api_token: SecretStr = SecretStr("")
+    enterprise_api_timeout_s: float = 3.0
+
     # Cases and handovers: memory (local) | aws (DynamoDB + SQS)
     store_backend: Literal["memory", "aws"] = "memory"
     aws_region: str = "ap-south-1"

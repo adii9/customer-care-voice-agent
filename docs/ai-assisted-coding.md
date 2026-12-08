@@ -26,7 +26,7 @@ everything unrelated (multi-tenant admin, outreach, telephony providers, databas
   brain wiring.
 
 **How the output was checked.**
-- 127 automated tests pass with no network (`uv run pytest`); `ruff` is clean; the web build type-checks.
+- 133 automated tests pass (plus 7 for the enterprise API) with no network (`uv run pytest`); `ruff` is clean; the web build type-checks.
 - The Docker image was built and started, and the health, page and text-channel endpoints were exercised against it.
 - `terraform validate` passes. The stack has not been applied to an AWS account from this repository.
 - The architecture diagram is generated from code and was rendered and visually checked.

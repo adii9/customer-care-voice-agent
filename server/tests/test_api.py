@@ -10,7 +10,7 @@ from app.care.conversation import CareDeps
 from app.care.store import MemoryStore
 from app.config import Settings
 from app.main import create_app
-from tests.conftest import fixed_summary
+from tests.conftest import fixed_summary, make_systems
 from tests.fake_chat import ScriptedChatModel, tool_reply
 
 
@@ -19,8 +19,11 @@ def make_app(scripts, *, token=""):
     settings = Settings(_env_file=None, anthropic_api_key=SecretStr("x"), console_token=SecretStr(token),
                         static_dir="/nonexistent")
 
+    _, systems = make_systems()
+
     def deps():
-        return CareDeps(chat_model=ScriptedChatModel(script=scripts.pop(0)), store=store, summarize=fixed_summary)
+        return CareDeps(chat_model=ScriptedChatModel(script=scripts.pop(0)), store=store, summarize=fixed_summary,
+                        systems=systems)
 
     return create_app(settings=settings, store=store, deps_factory=deps), store
 

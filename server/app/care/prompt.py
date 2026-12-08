@@ -1,7 +1,7 @@
 """The care agent's system prompt and greeting. Stable text only (it is prompt-cached); per-turn facts and policy notes
 go on the caller's latest message instead."""
 
-from app.care.backend import TODAY
+from app.care.systems import TODAY
 
 AGENT_NAME = "Lena"
 COMPANY = "BMW"

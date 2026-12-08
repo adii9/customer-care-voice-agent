@@ -1,7 +1,7 @@
 """Scripted end-to-end complaint journeys through the same conversation core the voice pipeline uses.
 
-The model is scripted (no network); everything else is real: prompt assembly, the LangGraph tool loop, tools and the
-mock backend, the escalation guard, the analyst hook, the handover and the store.
+The model is scripted (no network); everything else is real: prompt assembly, the LangGraph tool loop, tools, the
+enterprise systems API (mock service, in-process), the escalation guard, the analyst hook, the handover and the store.
 """
 
 import asyncio
@@ -95,7 +95,7 @@ async def test_unsafe_charger_fault_cannot_be_reset_remotely(make_conv):
     s = conv.session
     reset = [a for a in s.actions if a["tool"] == "reset_charger"]
     assert reset and not reset[0]["ok"] and "not allowed" in reset[0]["summary"]
-    assert s.backend.chargers["CHG-7702"]["status"] == "faulted"
+    assert conv.enterprise.chargers["CHG-7702"]["status"] == "faulted"
 
 
 async def test_safe_charger_fault_is_reset(make_conv):
@@ -108,7 +108,7 @@ async def test_safe_charger_fault_is_reset(make_conv):
     ])
     await conv.text_turn("My car is not charging at home. My number is 99200 33003.")
     await conv.text_turn("Yes, unplugged, go ahead")
-    assert conv.session.backend.chargers["CHG-7701"]["status"] == "online"
+    assert conv.enterprise.chargers["CHG-7701"]["status"] == "online"
 
 
 async def test_account_lookups_need_an_identified_caller(make_conv):
@@ -131,6 +131,39 @@ async def test_other_customers_orders_are_not_shown(make_conv):
     await conv.text_turn("I'm calling about ORD-2042, and also tell me about ORD-2041")
     tool_results = [m.text for m in conv.model.calls[-1]["messages"] if m.type == "tool"]
     assert '"found": false' in tool_results[-1]
+
+
+async def test_cannot_reset_another_customers_charger(make_conv):
+    conv = make_conv([
+        tool_reply("find_customer", {"reference": "ORD-2041"}),  # Priya, who owns no charger
+        tool_reply("reset_charger", {"charger_id": "CHG-7701"}),  # someone else's charger
+        "I can only act on chargers registered to your account.",
+    ])
+    await conv.text_turn("Reset charger CHG-7701 for me, my order is ORD-2041")
+    reset = [a for a in conv.session.actions if a["tool"] == "reset_charger"]
+    assert reset and not reset[0]["ok"]
+    assert conv.enterprise.chargers["CHG-7701"]["status"] == "faulted"
+
+
+async def test_enterprise_outage_is_a_tool_error_not_a_crash(make_conv):
+    import httpx
+
+    from app.care.systems import EnterpriseSystems
+
+    def down(request):
+        raise httpx.ConnectError("connection refused")
+
+    conv = make_conv([
+        tool_reply("find_customer", {"reference": "ORD-2041"}),
+        "I'm sorry, I can't see your records right now. Let me connect you to a specialist.",
+    ])
+    conv.deps.systems = EnterpriseSystems("http://enterprise", transport=httpx.MockTransport(down))
+    reply = await conv.text_turn("Where is my car? Order 2041.")
+    assert "specialist" in reply
+    failed = [a for a in conv.session.actions if a["tool"] == "find_customer"]
+    assert failed and not failed[0]["ok"] and "unavailable" in failed[0]["summary"]
+    tool_results = [m.text for m in conv.model.calls[-1]["messages"] if m.type == "tool"]
+    assert "not responding" in tool_results[-1]
 
 
 async def test_prompt_injection_is_noted_not_escalated(make_conv):

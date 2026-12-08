@@ -1,9 +1,11 @@
-"""The agent's tools: read-only lookups and a few safe, reversible actions on the mock backend.
+"""The agent's tools: read-only lookups and a few safe, reversible actions on the enterprise systems API.
 
-Guardrails live here as well as in the prompt, so a model mistake can't get past them:
+Guardrails live here and in the enterprise API as well as in the prompt, so a model mistake can't get past them:
 - No tool can grant money: refunds, compensation, discounts and cancellations don't exist as tools.
 - Customer data is only returned after the caller is identified (find_customer), and phone numbers come back masked.
-- A charger reset is refused unless diagnostics marked the fault as safe to reset remotely.
+- Every account call is scoped to the identified customer; the API itself refuses another customer's records.
+- A charger reset is refused by the API unless diagnostics marked the fault as safe to reset remotely.
+- If the enterprise systems are down, the tool returns an error and the agent hands over instead of guessing.
 - Every call is written to the case record (session.actions), which the human handover shows.
 Tool output is data for the model, never instructions.
 """
@@ -15,7 +17,7 @@ from typing import TYPE_CHECKING, Literal
 
 from langchain_core.tools import BaseTool, ToolException, tool
 
-from app.care.backend import TODAY, WARRANTY_TERMS
+from app.care.systems import TODAY, EnterpriseSystems, SystemsUnavailable
 from app.observability.masking import mask_phone
 
 if TYPE_CHECKING:
@@ -28,7 +30,19 @@ def _j(data: dict) -> str:
 
 def build_tools(conv: CareConversation) -> list[BaseTool]:
     s = conv.session
-    b = s.backend
+
+    def api() -> EnterpriseSystems:
+        if conv.deps.systems is None:
+            raise ToolException("Enterprise systems are not configured. Apologise and hand over to a specialist.")
+        return conv.deps.systems
+
+    async def call(tool_name: str, coro):
+        try:
+            return await coro
+        except SystemsUnavailable as e:
+            s.record_action(tool_name, f"enterprise systems unavailable ({e})", ok=False)
+            raise ToolException("The enterprise systems are not responding. Tell the caller you can't see their "
+                                "records right now; if this happens again, hand over to a specialist.") from e
 
     def require_customer() -> dict:
         if s.customer is None:
@@ -40,27 +54,23 @@ def build_tools(conv: CareConversation) -> list[BaseTool]:
     async def find_customer(reference: str) -> str:
         """Identify the caller from their registered phone number, order number (ORD-…), charger id (CHG-…) or
         customer id. Call this before any account lookup. Then confirm the returned first name with the caller."""
-        c = b.find_customer(reference)
+        c = await call("find_customer", api().find_customer(reference))
         if c is None:
             s.record_action("find_customer", f"no match for '{reference}'", ok=False)
             return _j({"found": False, "hint": "Ask the caller to repeat or try another reference."})
         s.customer = c
         s.verified = True
         s.record_action("find_customer", f"identified {c['name']} ({c['id']})")
-        orders = [o["id"] for o in b.orders.values() if o["customer_id"] == c["id"]]
-        chargers = [x["id"] for x in b.chargers.values() if x["customer_id"] == c["id"]]
-        v = b.vehicle_for(c["id"])
         return _j({"found": True, "customer_id": c["id"], "first_name": c["name"].split()[0],
-                   "phone": mask_phone(c["phone"]), "region": c["region"], "orders": orders, "chargers": chargers,
-                   "vehicle": {k: v.get(k) for k in ("model", "vin", "powertrain", "delivered", "odometer_km",
-                                                       "service_package", "next_service")} if v else None})
+                   "phone": mask_phone(c["phone"]), "region": c["region"], "orders": c.get("orders", []),
+                   "chargers": c.get("chargers", []), "vehicle": c.get("vehicle")})
 
     @tool
     async def get_order_status(order_id: str) -> str:
         """Delivery status of a new-vehicle order: promised date, current ETA, reason for any delay."""
         c = require_customer()
-        o = b.order(order_id)
-        if o is None or o["customer_id"] != c["id"]:
+        o = await call("get_order_status", api().order(c["id"], order_id))
+        if o is None:
             s.record_action("get_order_status", f"order {order_id} not found on this account", ok=False)
             return _j({"found": False})
         delay_days = (_d(o["current_eta"]) - _d(o["promised_date"])).days
@@ -76,8 +86,8 @@ def build_tools(conv: CareConversation) -> list[BaseTool]:
     async def run_charger_diagnostics(charger_id: str) -> str:
         """Read a home charger's live status and fault code, and whether a remote reset is safe."""
         c = require_customer()
-        ch = b.charger(charger_id)
-        if ch is None or ch["customer_id"] != c["id"]:
+        ch = await call("run_charger_diagnostics", api().charger_diagnostics(c["id"], charger_id))
+        if ch is None:
             s.record_action("run_charger_diagnostics", f"charger {charger_id} not found on this account", ok=False)
             return _j({"found": False})
         f = ch["fault"]
@@ -91,8 +101,8 @@ def build_tools(conv: CareConversation) -> list[BaseTool]:
     async def reset_charger(charger_id: str) -> str:
         """Remotely restart a home charger. Only for faults diagnostics marked remote_reset_safe; ask the caller's
         permission first, and tell them to unplug the cable before the reset."""
-        require_customer()
-        result = b.reset_charger(charger_id)
+        c = require_customer()
+        result = await call("reset_charger", api().reset_charger(c["id"], charger_id))
         s.record_action("reset_charger", f"{charger_id}: {'reset OK, charger online' if result['ok'] else result['error']}",
                         ok=result["ok"])
         if not result["ok"]:
@@ -104,7 +114,7 @@ def build_tools(conv: CareConversation) -> list[BaseTool]:
         """Check the app / connected-services status for the caller's region (outages, workarounds) and return
         standard fix steps for the described issue."""
         c = require_customer()
-        incidents = b.incidents_for(c["region"])
+        incidents = await call("check_connected_services", api().incidents(c["region"]))
         s.record_action("check_connected_services",
                         f"{len(incidents)} open incident(s) in {c['region']}" +
                         (f": {incidents[0]['summary']}" if incidents else ""))
@@ -118,17 +128,17 @@ def build_tools(conv: CareConversation) -> list[BaseTool]:
         """Warranty terms, the caller's vehicle coverage and any existing warranty claims (status, reason, appeal
         deadline). topic: what the caller is asking about."""
         c = require_customer()
-        v = b.vehicle_for(c["id"])
-        claims = b.claims_for(c["id"])
+        w = await call("get_warranty_info", api().warranty(c["id"]))
+        claims = w.get("claims", [])
         s.record_action("get_warranty_info", f"{len(claims)} claim(s)" +
                         "".join(f"; {x['id']} {x['status']} ({x['reason']})" for x in claims))
-        return _j({"terms": WARRANTY_TERMS, "vehicle": v, "claims": claims, "topic": topic})
+        return _j({"terms": w.get("terms"), "vehicle": w.get("vehicle"), "claims": claims, "topic": topic})
 
     @tool
     async def book_service_visit(reason: str, preferred_date: str = "") -> str:
         """Book a technician / service-centre visit for the caller. Confirm the date with the caller first."""
         c = require_customer()
-        bk = b.book_service(c["id"], reason, preferred_date or None)
+        bk = await call("book_service_visit", api().book_service(c["id"], reason, preferred_date or None))
         s.record_action("book_service_visit", f"{bk['id']} on {bk['date']} {bk['window']} for {reason}", data=bk)
         s.commit(f"Service visit {bk['id']} on {bk['date']} {bk['window']}")
         return _j(bk)
@@ -138,7 +148,7 @@ def build_tools(conv: CareConversation) -> list[BaseTool]:
                                                              "tomorrow afternoon"] = "today") -> str:
         """Arrange for a specialist to call the customer back (e.g. delivery team with a confirmed date)."""
         cid = s.customer["id"] if s.customer else None
-        cb = b.schedule_callback(cid, reason, window)
+        cb = await call("schedule_callback", api().schedule_callback(cid, reason, window))
         s.record_action("schedule_callback", f"{cb['id']} {window}: {reason}", data=cb)
         s.commit(f"Callback {cb['id']} {window}: {reason}")
         return _j(cb)

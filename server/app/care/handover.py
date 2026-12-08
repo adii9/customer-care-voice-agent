@@ -78,10 +78,7 @@ def _customer_card(session: CareSession) -> dict | None:
         return None
     card = {"id": c["id"], "name": c["name"], "phone": mask_phone(c["phone"]), "region": c.get("region"),
             "tier": c.get("tier"), "preferred_language": c.get("language")}
-    b = session.backend
-    orders = [o["id"] for o in b.orders.values() if o["customer_id"] == c["id"]]
-    chargers = [x["id"] for x in b.chargers.values() if x["customer_id"] == c["id"]]
-    vehicle = b.vehicle_for(c["id"])
+    orders, chargers, vehicle = c.get("orders"), c.get("chargers"), c.get("vehicle")
     if orders:
         card["orders"] = orders
     if chargers:

@@ -16,6 +16,7 @@ from app.care.analyst import claude_classifier
 from app.care.conversation import CareConversation, CareDeps
 from app.care.handover import claude_summarizer
 from app.care.store import Store, make_store
+from app.care.systems import EnterpriseSystems
 from app.config import Settings, check_startup_config
 
 LOG_FORMAT = "{time:YYYY-MM-DDTHH:mm:ss.SSSZ} {level} {extra} {name}:{function} {message}"
@@ -95,9 +96,11 @@ def build_real_app() -> FastAPI:
     classify = claude_classifier(analyst_model)
     summarize = claude_summarizer(summary_model)
     store = make_store(settings)
+    systems = EnterpriseSystems(settings.enterprise_api_url, token=settings.enterprise_api_token.get_secret_value(),
+                                timeout=settings.enterprise_api_timeout_s)
 
     def deps() -> CareDeps:
-        return CareDeps(chat_model=agent_model, store=store, classify=classify, summarize=summarize,
+        return CareDeps(chat_model=agent_model, store=store, classify=classify, summarize=summarize, systems=systems,
                         languages=settings.languages, default_language=settings.default_language)
 
     kokoro = load_kokoro(settings.languages) if settings.tts_provider == "kokoro" else None

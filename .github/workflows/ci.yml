@@ -20,6 +20,18 @@ jobs:
       - run: uv run ruff check .
       - run: uv run pytest -q
 
+  enterprise:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: enterprise
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+      - run: uv sync --frozen
+      - run: uv run ruff check .
+      - run: uv run pytest -q
+
   web:
     runs-on: ubuntu-latest
     defaults:

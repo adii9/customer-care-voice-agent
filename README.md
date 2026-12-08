@@ -62,7 +62,9 @@ cp server/.env.example server/.env    # then fill in ANTHROPIC_API_KEY (and SARV
 docker compose up --build
 ```
 
-Open <http://localhost:8000> (caller) and <http://localhost:8000/console> (agent console). The first build takes a few
+This starts two containers: `enterprise` (the mock BMW enterprise systems as a REST API on
+<http://localhost:8100>, OpenAPI docs at `/docs`) and `agent` (voice agent, caller page and console). Open
+<http://localhost:8000> (caller) and <http://localhost:8000/console> (agent console). The first build takes a few
 minutes (it bakes the Kokoro (~330 MB) and Whisper `base.en` (~145 MB) models into the image so containers start in seconds). The microphone works on
 `localhost`; from another machine you need HTTPS (see the AWS deploy).
 
@@ -75,8 +77,9 @@ On Docker Desktop (Mac/Windows) turn on *Settings → Resources → Network → 
 Requires Python 3.12 with [uv](https://docs.astral.sh/uv/) and Node 22.
 
 ```bash
-cd server && uv sync && uv run python -m app.main      # API + voice on http://127.0.0.1:8000
-cd web && npm install && npm run dev                    # pages on http://localhost:5173 (proxies /api)
+cd enterprise && uv sync && uv run python -m mock_enterprise   # enterprise systems API on http://127.0.0.1:8100
+cd server && uv sync && uv run python -m app.main              # API + voice on http://127.0.0.1:8000
+cd web && npm install && npm run dev                            # pages on http://localhost:5173 (proxies /api)
 ```
 
 The server checks its configuration at startup and exits with a clear message if a key is missing. Without a Sarvam
@@ -101,7 +104,8 @@ API docs: <http://localhost:8000/api/docs>.
 
 ```bash
 cd server
-uv run pytest            # 127 tests, no network: a scripted model drives the real graph, tools, guard and handover
+uv run pytest            # 133 tests, no network: a scripted model drives the real graph, tools, guard and handover
+cd ../enterprise && uv run pytest   # the enterprise API contract: ownership, idempotency, auth
 uv run pytest -m live    # 2 short conversations against the real Claude API (needs ANTHROPIC_API_KEY)
 uv run ruff check .
 ```
@@ -151,7 +155,7 @@ server/app/
   care/            the customer-care domain
     prompt.py        system prompt, greeting, handover line
     tools.py         the agent's tools and their guardrails
-    backend.py       mock CRM / orders / chargers / connected services / warranty
+    systems.py       HTTP client for the enterprise systems API (timeouts, errors -> handover)
     policy.py        escalation guard (deterministic rules on every turn)
     analyst.py       intent, sentiment and confidence beside each turn
     handover.py      the structured handover (Claude summary + rules fallback)
@@ -161,6 +165,8 @@ server/app/
   orchestration/   LangGraph agent ↔ tools loop and the Pipecat brain processor (reused core)
   voice/           Pipecat pipeline, Sarvam/Whisper/Deepgram STT, Sarvam/Kokoro/Deepgram TTS, unclear-speech filter
   api/             HTTP API (WebRTC offer, text channel, console, health)
+enterprise/        mock enterprise systems (CRM, orders, charger telemetry, connected services, warranty) as a
+                   REST API in its own container
 web/               caller page and agent console (TypeScript, Vite, Pipecat client)
 infra/terraform/   AWS deployment
 docs/              design note, architecture diagram (draw.io, PNG, PDF + generator), AI-assisted coding note
@@ -168,7 +174,9 @@ docs/              design note, architecture diagram (draw.io, PNG, PDF + genera
 
 ## Known limitations
 
-- Backend systems are mocked (`server/app/care/backend.py`); each tool is a thin adapter to replace with a real API.
+- Backend systems are mocked (`enterprise/`), but behind the same kind of REST contract a gateway would expose:
+  ownership enforced per customer, idempotent writes, bearer auth. Pointing `ENTERPRISE_API_URL` at real APIs is
+  the integration step.
 - Browser calls only. Phone calls (Amazon Connect or Twilio/Exotel media streams into the same pipeline) are the next
   step; the architecture shows where they plug in.
 - The handover is a queue entry plus a callback, not a live warm transfer: the browser call ends after the handover

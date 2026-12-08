@@ -10,6 +10,7 @@ from app.care.session import CareSession
 from app.care.store import MemoryStore
 from app.config import Settings
 from app.orchestration.model import make_chat_model
+from tests.conftest import make_systems
 
 pytestmark = pytest.mark.live
 
@@ -24,7 +25,8 @@ def live_conv():
                     classify=claude_classifier(make_chat_model(s, s.analyst_model, max_tokens=300, streaming=False,
                                                                timeout=30)),
                     summarize=claude_summarizer(make_chat_model(s, s.summary_model, max_tokens=700, streaming=False,
-                                                                timeout=30)))
+                                                                timeout=30)),
+                    systems=make_systems()[1])
     return CareConversation(CareSession(channel="text"), deps), store
 
 

@@ -66,7 +66,7 @@ It never blocks the reply; its read updates the case record and can trigger a ha
 - **Handover contract:** the `Handover` model in `server/app/care/handover.py` (JSON on SQS and in DynamoDB): priority,
   reason, triggers, requested_by (agent / policy / fallback), customer card (masked), category, sentiment, confidence,
   issue summary, what the customer wants, suggested next action, open questions, actions taken, commitments, transcript.
-- **Enterprise systems:** each tool in `server/app/care/tools.py` is a thin adapter over `backend.py`; replacing a mock
+- **Enterprise systems:** each tool in `server/app/care/tools.py` is a thin client of the enterprise systems REST API (`enterprise/`, its own container); replacing a mock
   with a real API changes one method.
 - **Providers:** STT and TTS sit behind Pipecat's `STTService`/`TTSService` (`voice/speech.py`); the LLM behind
   LangChain's `BaseChatModel` (tests swap in a scripted model).

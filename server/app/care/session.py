@@ -12,8 +12,6 @@ from dataclasses import asdict, dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
-from app.care.backend import Backend, demo_backend
-
 CATEGORIES = ("delivery_delay", "charging", "connected_services", "warranty_service", "other", "unclear")
 
 
@@ -53,7 +51,6 @@ class CareSession:
     channel: str = "browser"  # browser | text | phone
     id: str = field(default_factory=lambda: uuid.uuid4().hex[:12])
     started_at: str = field(default_factory=now_iso)
-    backend: Backend = field(default_factory=demo_backend, repr=False)
     customer: dict | None = None
     verified: bool = False
     transcript: list[Turn] = field(default_factory=list)

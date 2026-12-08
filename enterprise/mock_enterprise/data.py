@@ -1,12 +1,12 @@
-"""Mock customer-care backend: the CRM, order, charger, connected-services and warranty systems the agent calls.
+"""Fixtures and rules of the mock enterprise systems: CRM, orders, charger telemetry, connected services, warranty.
 
 Unofficial concept demo, not affiliated with or endorsed by BMW. Every customer, order, VIN, fault, incident and
 warranty figure here is illustrative, not BMW data or BMW policy.
 
-In production each of these is a separate system behind its own API (see docs/architecture.md). Here they are
-in-memory fixtures with the same shape of answers, so the conversation and the guardrails can be exercised end to
-end. Every lookup is keyed the way a caller can actually identify themselves on the phone: registered phone number,
-order number, charger id or VIN.
+In production each of these is a separate system behind its own API. Here they are in-memory fixtures with the same
+shape of answers, served over HTTP by `mock_enterprise.api` in their own container, so the agent only ever reaches
+them through the network contract. Every lookup is keyed the way a caller can identify themselves on the phone:
+registered phone number, order number, charger id or VIN.
 """
 
 from __future__ import annotations
@@ -73,6 +73,24 @@ class Backend:
     def charger(self, ref: str) -> dict | None:
         return self.chargers.get(normalize_ref(ref))
 
+    def owned_order(self, customer_id: str, ref: str) -> dict | None:
+        o = self.order(ref)
+        return o if o and o["customer_id"] == customer_id else None
+
+    def owned_charger(self, customer_id: str, ref: str) -> dict | None:
+        c = self.charger(ref)
+        return c if c and c["customer_id"] == customer_id else None
+
+    def account(self, customer: dict) -> dict:
+        """The customer's profile plus the ids of what they own (what an agent sees after identification)."""
+        cid = customer["id"]
+        v = self.vehicle_for(cid)
+        return {**customer,
+                "orders": [o["id"] for o in self.orders.values() if o["customer_id"] == cid],
+                "chargers": [x["id"] for x in self.chargers.values() if x["customer_id"] == cid],
+                "vehicle": {k: v.get(k) for k in ("model", "vin", "powertrain", "delivered", "odometer_km",
+                                                  "service_package", "next_service")} if v else None}
+
     def vehicle_for(self, customer_id: str) -> dict | None:
         return next((v for v in self.vehicles.values() if v["customer_id"] == customer_id), None)
 
@@ -84,10 +102,10 @@ class Backend:
 
     # Actions (safe, reversible, logged)
 
-    def reset_charger(self, ref: str) -> dict:
-        charger = self.charger(ref)
+    def reset_charger(self, customer_id: str, ref: str) -> dict:
+        charger = self.owned_charger(customer_id, ref)
         if charger is None:
-            return {"ok": False, "error": "unknown charger"}
+            return {"ok": False, "error": "no such charger on this account"}
         if not charger["fault"]["remote_reset_safe"]:
             return {"ok": False, "error": "remote reset is not allowed for this fault"}
         charger["status"] = "online"
