@@ -78,9 +78,10 @@ def build_tools(conv: CareConversation) -> list[BaseTool]:
         s.record_action("get_order_status", f"{o['id']} {o['status']}, promised {o['promised_date']}, "
                                             f"ETA {o['current_eta']} ({delay_days} days late)" if delay_days > 0 else
                         f"{o['id']} {o['status']}, on time for {o['current_eta']}")
-        return _j({**{k: o[k] for k in ("id", "model", "colour", "status", "promised_date", "current_eta",
-                                        "delay_reason", "dealer")},
-                   "days_late": max(delay_days, 0), "today": TODAY.isoformat(),
+        return _j({**{k: o[k] for k in ("id", "model", "colour", "status", "delay_reason", "dealer")},
+                   "originally_promised_delivery_date": o["promised_date"],
+                   "new_expected_delivery_date": o["current_eta"],
+                   "days_late": max(delay_days, 0), "todays_date_for_reference": TODAY.isoformat(),
                    "customer_was_notified_of_delay": o["delay_notifications_sent"] > 0})
 
     @tool
