@@ -1,0 +1,15 @@
+#!/usr/bin/env bash
+# Runs the CI checks for the parts of the repo being pushed, and refuses the push if they fail.
+# Install: scripts/install-git-hooks.sh   Skip once (you own the risk): git push --no-verify
+root="$(git rev-parse --show-toplevel)"
+remote="$1"
+zero=0000000000000000000000000000000000000000
+status=0
+while read -r local_ref local_sha remote_ref remote_sha; do
+  [[ "$local_sha" == "$zero" ]] && continue          # deleting a remote branch
+  if [[ "$remote_sha" == "$zero" ]]; then base="$remote/main"; else base="$remote_sha"; fi
+  echo "pre-push: checking ${local_ref#refs/heads/} against ${base:0:12}"
+  "$root/scripts/check.sh" "$base" || status=1
+done
+if ((status)); then echo "pre-push: checks failed, push refused"; fi
+exit $status

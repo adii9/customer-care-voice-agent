@@ -1,0 +1,3 @@
+#!/usr/bin/env bash
+# Blocks secrets and .env files from being committed. Install: scripts/install-git-hooks.sh
+exec python3 "$(git rev-parse --show-toplevel)/scripts/scan_secrets.py"
