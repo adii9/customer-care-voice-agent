@@ -21,6 +21,7 @@ analyst, handover) does not change; three seams do: the call transport, the spee
 | Text to speech | Local Kokoro (or Sarvam / Deepgram) | Amazon Polly neural voices, or a BMW LLM API speech endpoint if it offers one |
 | Enterprise systems | Mock REST service in its own container | BMW API gateway in front of CRM, orders, ConnectedDrive, warranty / dealer DMS, Wallbox telemetry |
 | Handover to a person | Agent console shows the queue; SQS message | Call goes back to the contact centre with a case id; the specialist gets the call and the summary on screen. The case is also written into the CRM |
+| LLM tracing | LangSmith (hosted), when `LANGSMITH_API_KEY` is set | Langfuse, self-hosted inside the VPC |
 | Console sign-in | Shared bearer token | BMW single sign-on at the internal load balancer |
 | Deployment | `docker compose` locally; Terraform for an internet-facing AWS demo | BMW CI/CD pipeline, Terraform into dev, int and prod accounts in BMW's landing zone |
 
@@ -105,7 +106,22 @@ the BMW base URL and credential is enough; otherwise a thin custom LangChain cha
   If the BMW LLM API offers speech endpoints with a better voice or lower latency, they plug into the same place.
 - Both run inside AWS Frankfurt through VPC endpoints, so caller audio never crosses the internet.
 
-## 7. Deployment
+## 7. Tracing with Langfuse
+
+The demo traces calls to LangSmith (a hosted service, enabled by `LANGSMITH_API_KEY`). Production uses
+[Langfuse](https://langfuse.com), which is open source and can be self-hosted, so traces stay inside the VPC.
+
+- **What it records:** every turn of every call as a trace: the prompt sent to the BMW LLM API, the reply, each tool
+  call with its result, the guard's and analyst's decisions, latency per step, and token cost. Quality reviewers can
+  open any escalated call and see why it escalated.
+- **Where it runs:** its own ECS service in the same private VPC, with its databases (Postgres and ClickHouse) and an
+  S3 bucket, reached by engineers through the internal load balancer with BMW single sign-on.
+- **In the code:** Langfuse ships a LangChain callback handler, so it attaches where the LangSmith tracing attaches
+  today, switched on by its own settings. Transcripts are masked before they are traced, as they are before logging.
+- **Evaluations:** the recorded test calls in int (see Deployment) can be scored as Langfuse datasets, so every prompt
+  or model change is compared against the last one.
+
+## 8. Deployment
 
 1. **Build.** Every merge runs tests, lint and secret scanning, builds the container image and scans it in BMW's
    CI/CD pipeline, then pushes it to ECR over the private connection.
@@ -121,11 +137,12 @@ Changes to `infra/terraform` for production (not done yet; the current module bu
 
 - Remove the internet gateway, NAT gateways, public subnets, public ALB, WAF and TURN settings.
 - Add VPC endpoints, the Transit Gateway attachment (or use the landing zone's), an internal ALB with OIDC sign-in.
+- Add the self-hosted Langfuse service with its Postgres, ClickHouse and S3 storage.
 - Add the SIP media gateway service, the two Lambdas (handover lookup, CRM case writer) and the SNS subscription for
   on-call.
 - Add the Amazon Connect instance, number and contact flow if Option A is chosen (`aws_connect_*` resources).
 
-## 8. Open questions for BMW teams
+## 9. Open questions for BMW teams
 
 - Which contact-centre platform BMW Customer Care uses today, and which number or menu option the pilot gets.
 - BMW LLM API: interface (OpenAI-compatible or not), available models, streaming and tool calling, latency, quotas,
@@ -135,3 +152,48 @@ Changes to `infra/terraform` for production (not done yet; the current module bu
 - Caller verification before account data (caller ID plus a second factor).
 - Data protection: impact assessment, retention, and works council agreement for call recording and analytics.
 - Which CRM receives the case, and in what format.
+- Whether BMW already runs a Langfuse (or other LLM tracing) instance the agent should use.
+
+## 10. Glossary
+
+| Term | Meaning |
+|---|---|
+| Amazon Connect | AWS's cloud call-centre product: phone numbers, call menus ("press 1 for German"), queues and the screen specialists answer calls on. |
+| Contact flow | The script Amazon Connect follows for each call: greeting, menu, transfer, queue. |
+| SIP | Session Initiation Protocol, the standard way phone systems set up, transfer and end calls between each other. |
+| SIP trunk | A connection that carries many SIP calls between two phone systems, like a pipe for calls. |
+| SBC (session border controller) | A firewall for phone calls. It sits at the edge of BMW's network and lets in only calls from trusted phone systems. |
+| SIP media gateway | Translates a phone call (SIP + audio) into a plain audio stream our app can read and write, and back. |
+| RTP / SRTP | The format that carries the call's actual audio; SRTP is the encrypted version. |
+| UUI (user-to-user information) | A small field that travels with a SIP call; we put the case id in it. |
+| SIP REFER | The SIP message that transfers a call to somewhere else, such as a specialist queue. |
+| PSTN | The public telephone network. |
+| DMZ | The small, tightly guarded zone between BMW's internal network and the outside. |
+| VPC | Virtual Private Cloud, our own private network inside AWS. |
+| AZ (Availability Zone) | One of several separate data centres in an AWS region; we run in two so one can fail. |
+| NAT gateway | Lets private machines call out to the internet. Production has none. |
+| Transit Gateway | AWS's router that joins our VPC to the BMW corporate network. |
+| Direct Connect | A private line between BMW's data centres and AWS. |
+| VPC endpoint | A private door from the VPC to an AWS service (Transcribe, Polly, ...) that never touches the internet. |
+| Landing zone | BMW's standard, pre-secured way of handing out AWS accounts. |
+| ALB | Application Load Balancer: one address that spreads web requests across the app's copies. |
+| SSO / OIDC | Single sign-on with BMW's login; OIDC is the standard protocol it uses. |
+| ECS / Fargate | ECS runs our containers; Fargate is the server-less engine underneath. |
+| ECR | Elastic Container Registry, the private store for our container images. |
+| Lambda | A small function AWS runs on demand, with no server to manage. |
+| KMS | Key Management Service, which holds the encryption keys. |
+| DynamoDB | AWS's managed database; we store cases and handovers in it. |
+| PITR | Point-in-time recovery: DynamoDB can be restored to any second in the last 35 days. |
+| TTL | Time to live: each record carries an expiry date and DynamoDB deletes it after that (90 days by default). |
+| SQS / DLQ | SQS is a message queue; the DLQ (dead-letter queue) holds messages that kept failing, for someone to look at. |
+| SNS | Simple Notification Service, which sends alarms to email or the on-call tool. |
+| CloudWatch | AWS's logs, metrics, dashboards and alarms. |
+| p90 | The 90th percentile: 9 in 10 replies are faster than this number. |
+| STT / TTS | Speech to text / text to speech. |
+| VAD | Voice activity detection: tells speech from silence. |
+| PII | Personally identifiable information, such as phone numbers, VINs or emails; masked in logs and traces. |
+| CRM | Customer relationship management system, where customer cases live. |
+| DMS | Dealer management system, the dealers' workshop and warranty system. |
+| CI/CD | The automated pipeline that tests, builds and deploys each change. |
+| dev / int / prod | Development, integration (pre-production testing) and production environments. |
+| Terraform | Code that describes the AWS setup, so it is created the same way every time. |
