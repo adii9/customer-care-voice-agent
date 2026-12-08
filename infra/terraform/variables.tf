@@ -5,13 +5,18 @@ variable "name" {
 }
 
 variable "region" {
-  description = "AWS region (ap-south-1 keeps call audio and data in India)"
+  description = "AWS region (eu-central-1, Frankfurt, keeps cases, transcripts and logs in the EU)"
   type        = string
-  default     = "ap-south-1"
+  default     = "eu-central-1"
+}
+
+variable "enterprise_api_url" {
+  description = "Base URL of the enterprise systems API (an API gateway in front of CRM, orders, telemetry, warranty)"
+  type        = string
 }
 
 variable "image" {
-  description = "Container image URI, e.g. <account>.dkr.ecr.ap-south-1.amazonaws.com/care-agent:<git-sha>"
+  description = "Container image URI, e.g. <account>.dkr.ecr.eu-central-1.amazonaws.com/care-agent:<git-sha>"
   type        = string
 }
 

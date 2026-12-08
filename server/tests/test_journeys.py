@@ -21,11 +21,11 @@ async def test_delivery_delay_resolved_with_callback(make_conv, store):
         "I'm really sorry your car is late, I know you've been waiting. Could you tell me your order number?",
         tool_reply("find_customer", {"reference": "ORD 2041"}),
         tool_reply("get_order_status", {"order_id": "ORD-2041"}),
-        "Thanks Priya. Your X5 is now expected on the eighteenth of December; an imported option package was held "
+        "Thanks Julia. Your X5 is now expected on the eighteenth of December; an imported option package was held "
         "at port. I'm sorry nobody told you. Would you like a callback from the delivery team?",
         tool_reply("schedule_callback", {"reason": "confirm delivery date for ORD-2041", "window": "today"}),
         "Done. The delivery team will call you today to confirm the date. Anything else?",
-        tool_reply("end_call", {"reason": "resolved"}, text="Thank you for your patience, Priya. Goodbye!"),
+        tool_reply("end_call", {"reason": "resolved"}, text="Thank you for your patience, Julia. Goodbye!"),
     ])
     await conv.text_turn("My car was supposed to be delivered on 20th November and I still don't have it.")
     reply = await conv.text_turn("It's order 2041")
@@ -100,13 +100,13 @@ async def test_unsafe_charger_fault_cannot_be_reset_remotely(make_conv):
 
 async def test_safe_charger_fault_is_reset(make_conv):
     conv = make_conv([
-        tool_reply("find_customer", {"reference": "+91 99200 33003"}),
+        tool_reply("find_customer", {"reference": "0151 2330 3003"}),
         tool_reply("run_charger_diagnostics", {"charger_id": "CHG-7701"}),
         "It's a communication fault, safe to reset. Shall I restart it? Please unplug the cable first.",
         tool_reply("reset_charger", {"charger_id": "CHG-7701"}),
         "Your charger is back online. Please plug in again.",
     ])
-    await conv.text_turn("My car is not charging at home. My number is 99200 33003.")
+    await conv.text_turn("My car is not charging at home. My number is 0151 2330 3003.")
     await conv.text_turn("Yes, unplugged, go ahead")
     assert conv.enterprise.chargers["CHG-7701"]["status"] == "online"
 
@@ -135,7 +135,7 @@ async def test_other_customers_orders_are_not_shown(make_conv):
 
 async def test_cannot_reset_another_customers_charger(make_conv):
     conv = make_conv([
-        tool_reply("find_customer", {"reference": "ORD-2041"}),  # Priya, who owns no charger
+        tool_reply("find_customer", {"reference": "ORD-2041"}),  # Julia, who owns no charger
         tool_reply("reset_charger", {"charger_id": "CHG-7701"}),  # someone else's charger
         "I can only act on chargers registered to your account.",
     ])
@@ -215,7 +215,7 @@ async def test_handover_falls_back_to_rules_when_the_summary_model_fails(make_co
     h = store.handovers[conv.session.handover_id]
     assert h.summary_source == "rules" and h.priority == "high"
     assert h.category == "unclear"  # no analyst and no category-specific lookup yet
-    assert h.customer["name"] == "Priya Sharma" and h.customer["phone"].endswith("1001")
+    assert h.customer["name"] == "Julia Becker" and h.customer["phone"].endswith("1001")
     assert "*" in h.customer["phone"]  # masked
     assert "escalations desk" in h.suggested_next_action
     assert h.transcript and h.transcript[0]["role"] == "caller"

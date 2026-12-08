@@ -8,7 +8,7 @@ terraform {
     aws = { source = "hashicorp/aws", version = "~> 5.80" }
   }
   # Remote state (recommended):
-  # backend "s3" { bucket = "<state-bucket>" key = "care-agent/terraform.tfstate" region = "ap-south-1"
+  # backend "s3" { bucket = "<state-bucket>" key = "care-agent/terraform.tfstate" region = "eu-central-1"
   #                dynamodb_table = "<lock-table>" encrypt = true }
 }
 

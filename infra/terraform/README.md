@@ -32,7 +32,7 @@ docker build -t $REPO:$(git rev-parse --short HEAD) ../.. && docker push $REPO:$
 terraform apply
 
 # 3. Secret values (never in Terraform state or git)
-for s in anthropic-api-key sarvam-api-key console-token turn-credential; do
+for s in anthropic-api-key enterprise-api-token console-token turn-credential; do
   aws secretsmanager put-secret-value --secret-id care-agent/$s --secret-string "<value>"
 done
 aws ecs update-service --cluster care-agent --service care-agent --force-new-deployment
@@ -46,8 +46,11 @@ Then open `https://<your-host>/` and `https://<your-host>/console` (enter the co
 
 - Deploys: new image tag → `terraform apply`. The service keeps 100% healthy capacity during a deploy, rolls back
   automatically on failure, and drains old tasks for 120 s so live calls finish.
-- Speech uses Sarvam (STT and TTS) from the `sarvam-api-key` secret. To keep audio inside the VPC instead, put a single
-  space in that secret: the task then runs Whisper and Kokoro locally (baked into the image).
+- Speech runs inside the task (Whisper and Kokoro, baked into the image), so caller audio never leaves the VPC.
+  The production target swaps these for Amazon Transcribe streaming and Amazon Polly in the same region (see
+  docs/design.md); hosted third-party speech is opt-in through `STT_PROVIDER` / `TTS_PROVIDER`.
+- `enterprise_api_url` points the agent at the enterprise systems API (an API gateway in front of the real systems;
+  the mock service in `enterprise/` is for local runs only).
 - Scaling: `calls_per_task` (default 3) sets `MAX_CONCURRENT_CALLS`; autoscaling targets 55% CPU between
   `desired_count` and `max_count`.
 - Remote state: uncomment the S3 backend in `main.tf`.

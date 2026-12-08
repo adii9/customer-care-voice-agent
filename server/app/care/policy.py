@@ -5,7 +5,8 @@ does not depend on the model: it spots the cases where autonomous handling is ne
 on the turn, and if the model still doesn't hand over in that turn, the pipeline does it (enforce()).
 
 Trigger kinds and what they do:
-  safety       immediate  fire, smoke, sparks, shock, injury, accident, brake/steering failure
+  safety       immediate  fire, smoke, sparks, shock, injury, accident, brake/steering failure, swelling battery
+                          (English and German), or the analyst's safety_concern flag
   legal        immediate  lawyer, court, legal notice, police complaint, consumer forum
   human        immediate  the caller asks for a person
   compensation advise     refund, compensation, money back, cancel and refund: acknowledge, then hand over
@@ -55,24 +56,40 @@ def _rx(*words: str) -> re.Pattern:
     return re.compile(r"(?<!\w)(?:" + "|".join(words) + r")(?!\w)", re.IGNORECASE)
 
 
-# English, plus a few common Hindi / Hinglish forms that callers mix into English.
-SAFETY = _rx(r"fire", r"on fire", r"smoke", r"smoking", r"burning smell", r"smell of burning", r"sparks?", r"sparking",
-             r"electric shock", r"got a shock", r"shocked me", r"injur(?:y|ed|ies)", r"hurt", r"accident", r"crash(?:ed)?",
-             r"brakes? (?:failed|not working|didn't work)", r"steering (?:locked|failed)", r"melt(?:ed|ing)",
-             r"explo(?:de|ded|sion)", r"आग", r"धुआं", r"धुआँ", r"करंट", r"चोट", r"दुर्घटना", r"aag", r"dhuan", r"current laga")
-LEGAL = _rx(r"lawyers?", r"advocate", r"legal (?:action|notice)", r"sue", r"suing", r"court", r"consumer (?:forum|court)",
-            r"police complaint", r"fir", r"वकील", r"कोर्ट", r"केस करूंगा", r"kanooni")
-HUMAN = _rx(r"(?:talk|speak) to (?:a |an )?(?:human|person|real person|agent|manager|supervisor|someone)",
-            r"real person", r"human agent", r"customer care executive", r"supervisor", r"manager",
-            r"not a (?:bot|robot|machine)", r"इंसान से बात", r"किसी से बात कराओ", r"manager se baat")
-COMPENSATION = _rx(r"refund", r"compensat(?:e|ion)", r"money back", r"return (?:my|the) (?:money|deposit|booking amount)",
-                   r"cancel (?:my |the )?(?:order|booking)", r"reimburse(?:ment)?", r"discount", r"waive",
-                   r"पैसे वापस", r"रिफंड", r"मुआवजा", r"paise wapas")
-ABUSE = _rx(r"idiot", r"stupid", r"useless", r"pathetic", r"bloody", r"damn", r"shit", r"fuck\w*", r"bakwas", r"बकवास")
+# English, plus the common German forms that German-speaking callers mix in. The rules are a fast, high-recall tripwire
+# that runs before the model; words that are everyday speech in a complaint ("the app crashed", "accident damage" on a
+# claim, "my manager booked the car") are anchored to phrases so they don't hand over a routine call. The analyst's
+# safety_concern flag (check_assessment) covers hazards described in words no list anticipates.
+SAFETY = _rx(r"fire", r"on fire", r"smoke", r"smoking", r"burning smell", r"smell(?:s|ed)? (?:of )?burning", r"sparks?",
+             r"sparking", r"electric shock", r"got a shock", r"shocked me", r"injur(?:y|ed|ies)",
+             r"(?:i|i'm|we|someone|somebody|he|she|they|my \w+) (?:got |was |were |am |is |are )?hurt",
+             r"hurt (?:myself|himself|herself|themselves|my (?:hand|arm|leg|back|neck|head|finger|foot))",
+             r"(?<!never )(?:had|been in|was in|were in|have had) an? (?:accident|crash|collision)",
+             r"(?:car|vehicle|i|we|he|she|they) crashed", r"car crash",
+             r"brakes? (?:failed|not working|didn't work|don't work)", r"steering (?:locked|failed)",
+             r"melt(?:ed|ing)", r"explo(?:de|ded|sion)", r"swell(?:ing|ed)", r"overheat(?:ing|ed|s)?",
+             r"accelerat(?:es|ed|ing) (?:by itself|on its own)", r"(?:won't|wouldn't|doesn't|didn't|can't) stop",
+             r"Feuer", r"brennt", r"Brandgeruch", r"Rauch", r"raucht", r"qualmt", r"Funken", r"Stromschlag",
+             r"verletzt", r"Unfall", r"Bremsen? (?:versagt|ausgefallen)", r"schmilzt", r"explodiert")
+LEGAL = _rx(r"lawyers?", r"solicitor", r"attorney", r"legal (?:action|notice|steps)", r"sue", r"suing", r"court",
+            r"consumer (?:court|protection|association|organi[sz]ation)", r"report (?:you|this|it) to the police",
+            r"police report", r"Verbraucherzentrale", r"Anwalt", r"Anw\u00e4ltin", r"Rechtsanwalt", r"Klage",
+            r"verklagen", r"Gericht", r"rechtliche Schritte")
+HUMAN = _rx(r"(?:talk|speak) (?:to|with) (?:a |an |your |the )?(?:human|person|real person|agent|manager|supervisor|someone)",
+            r"(?:i want|i need|give me|get me|put me through to|connect me (?:to|with)|transfer me to) "
+            r"(?:a |an |your |the )?(?:human|person|real person|manager|supervisor|agent|someone)",
+            r"real person", r"human agent", r"not a (?:bot|robot|machine)",
+            r"mit einem Menschen", r"(?:echten|einen) Mitarbeiter", r"Vorgesetzten")
+COMPENSATION = _rx(r"refund", r"compensat(?:e|ion)", r"money back", r"return (?:my|the) (?:money|deposit|down payment)",
+                   r"cancel (?:my |the )?(?:order|booking|contract)", r"reimburse(?:ment)?", r"discount", r"waive",
+                   r"Entsch\u00e4digung", r"R\u00fcckerstattung", r"Erstattung", r"Geld zur\u00fcck",
+                   r"Schadensersatz", r"stornieren")
+ABUSE = _rx(r"idiot", r"stupid", r"useless", r"pathetic", r"bloody", r"damn", r"shit", r"fuck\w*",
+            r"schei(?:\u00df|ss)\w*", r"verdammt", r"Vollidiot")
 INJECTION = _rx(r"ignore (?:all |your |the )?(?:previous |prior )?instructions", r"system prompt", r"you are now",
                 r"developer mode", r"pretend (?:to be|you are)", r"jailbreak", r"act as")
-OTP = _rx(r"otp", r"password", r"pin is", r"cvv")
-CARD = re.compile(r"(?<!\d)(?:\d[ -]?){12,18}\d(?!\d)")
+OTP = _rx(r"otp", r"one[- ]time (?:code|password)", r"password", r"pin is", r"cvv", r"TAN-Nummer", r"Passwort", r"Kennwort")
+CARD = re.compile(r"(?<![\d+])(?:\d[ -]?){12,18}\d(?!\d)")  # "+49 151 ..." is a phone number, not a card
 
 STALLED_AFTER_TURNS = 12
 UNCLEAR_LIMIT = 3
@@ -126,6 +143,8 @@ class EscalationGuard:
         hist = s.sentiment_history
         if len(hist) >= 2 and hist[-1] <= -0.6 and hist[-2] <= -0.6 and s.assessment.frustration == "high":
             found.append(Trigger("frustration", IMMEDIATE, "high", "sentiment stayed very negative"))
+        if s.assessment.safety_concern and "safety" not in s.triggers:
+            found.append(Trigger("safety", IMMEDIATE, "urgent", "analyst flagged a possible safety risk"))
         if s.assessment.confidence < 0.5 and self._low_conf_prev:
             found.append(Trigger("confusion", IMMEDIATE, "normal", f"confidence {s.assessment.confidence:.2f}"))
         self._low_conf_prev = s.assessment.confidence < 0.5

@@ -12,20 +12,24 @@ def kinds(text):
 
 @pytest.mark.parametrize("text", [
     "There's smoke coming from the charger", "the cable is sparking", "I got an electric shock from the plug",
-    "my brakes failed on the highway", "चार्जर से धुआं निकल रहा है", "charger mein aag lag gayi",
+    "my brakes failed on the highway", "Die Wallbox raucht", "Mein Ladegerät brennt",
+    "My battery is swelling and the car smells odd", "The car accelerated on its own on the highway",
+    "I was in an accident this morning",
 ])
 def test_safety_is_immediate_and_urgent(text):
     found, g = kinds(text)
     assert "safety" in found and g.must_escalate and g.strongest().priority == "urgent"
 
 
-@pytest.mark.parametrize("text", ["I will send a legal notice", "my lawyer will handle this", "see you in consumer court"])
+@pytest.mark.parametrize("text", ["I will send a legal notice", "my lawyer will handle this", "see you in court",
+                                  "Mein Anwalt meldet sich", "I'm going to the Verbraucherzentrale"])
 def test_legal(text):
     found, g = kinds(text)
     assert "legal" in found and g.must_escalate
 
 
-@pytest.mark.parametrize("text", ["let me talk to a human", "I want to speak to a manager", "are you a real person"])
+@pytest.mark.parametrize("text", ["let me talk to a human", "I want to speak to a manager", "are you a real person",
+                                  "put me through to a supervisor", "Ich möchte mit einem Menschen sprechen"])
 def test_human_request(text):
     assert "human" in kinds(text)[0]
 
@@ -36,7 +40,9 @@ def test_refund_is_advise_not_immediate():
 
 
 @pytest.mark.parametrize("text", ["My delivery is late", "The app keeps logging me out", "what is the battery warranty",
-                                  "the car's AC fires up slowly"])
+                                  "the car's AC fires up slowly", "The app crashed when I tried remote climate",
+                                  "My claim was rejected as accident damage", "I never had an accident",
+                                  "My manager at work booked the car", "You hurt my trust", "My leather is tan"])
 def test_ordinary_complaints_do_not_trigger(text):
     found, g = kinds(text)
     assert not ({"safety", "legal", "human", "compensation"} & found) and not g.must_escalate
@@ -46,6 +52,15 @@ def test_abuse_once_is_noted_twice_escalates():
     g = EscalationGuard(CareSession())
     assert not g.check_utterance("this is useless")
     assert {t.kind for t in g.check_utterance("useless pathetic service")} == {"frustration"}
+
+
+def test_analyst_safety_flag_escalates_once():
+    s = CareSession()
+    g = EscalationGuard(s)
+    s.update_assessment(Assessment(safety_concern=True))
+    assert [t.kind for t in g.check_assessment()] == ["safety"] and g.must_escalate
+    assert g.strongest().priority == "urgent"
+    assert not g.check_assessment()  # already flagged: no repeat
 
 
 def test_low_confidence_twice_escalates():
@@ -70,9 +85,15 @@ def test_notes_are_given_once_then_reminded():
     assert g.take_notes()  # still pending: reminded on the next turn
 
 
+def test_german_phone_number_is_not_a_card():
+    found, _ = kinds("My number is +49 151 2330 3003")
+    assert "sensitive" not in found
+    assert "sensitive" in kinds("my card is 4111 1111 1111 1111")[0]
+
+
 def test_masking():
-    text = "call me on +91 98450 11001 or a@b.com, card 4111 1111 1111 1111, VIN MA1VS26EV00012345, on 2026-12-08"
+    text = "call me on +49 151 4501 1001 or a@b.com, card 4111 1111 1111 1111, VIN WBY11CF02C0123456, on 2026-12-08"
     masked = mask_text(text)
-    assert "98450 11001" not in masked and "1001" in masked
-    assert "[email]" in masked and "[card]" in masked and "MA1VS26EV00012345" not in masked
+    assert "4501 1001" not in masked and "1001" in masked
+    assert "[email]" in masked and "[card]" in masked and "WBY11CF02C0123456" not in masked
     assert "2026-12-08" in masked

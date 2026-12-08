@@ -46,11 +46,11 @@ resource "aws_ecs_task_definition" "app" {
       { name = "TRUSTED_PROXY_HOPS", value = "1" },
       { name = "WEBRTC_ICE_SERVERS", value = jsonencode(var.ice_servers) },
       { name = "CORS_ORIGINS", value = "[]" },
+      { name = "ENTERPRISE_API_URL", value = var.enterprise_api_url },
     ]
     secrets = [
       { name = "ANTHROPIC_API_KEY", valueFrom = aws_secretsmanager_secret.keys["anthropic-api-key"].arn },
-      # Sarvam STT + TTS. Fill the secret with a single space to run speech locally (Whisper + Kokoro) instead.
-      { name = "SARVAM_API_KEY", valueFrom = aws_secretsmanager_secret.keys["sarvam-api-key"].arn },
+      { name = "ENTERPRISE_API_TOKEN", valueFrom = aws_secretsmanager_secret.keys["enterprise-api-token"].arn },
       { name = "CONSOLE_TOKEN", valueFrom = aws_secretsmanager_secret.keys["console-token"].arn },
       { name = "TURN_CREDENTIAL", valueFrom = aws_secretsmanager_secret.keys["turn-credential"].arn },
     ]

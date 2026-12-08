@@ -35,6 +35,7 @@ class Assessment:
     confidence: float = 1.0  # how sure we are of what the caller needs
     customer_goal: str = ""
     entities: dict[str, str] = field(default_factory=dict)
+    safety_concern: bool = False  # the caller described a possible hazard to people (fire, shock, loss of control)
 
 
 @dataclass

@@ -39,7 +39,7 @@ async def test_voice_turn_gets_policy_notes_and_enforces_handover(make_conv):
 async def test_voice_turn_uses_care_tools(make_conv):
     conv = make_conv([tool_reply("find_customer", {"reference": "ORD-2041"}),
                       tool_reply("get_order_status", {"order_id": "ORD-2041"}),
-                      "Thanks Priya, your car is due on the eighteenth of December."], channel="browser")
+                      "Thanks Julia, your car is due on the eighteenth of December."], channel="browser")
     done = []
     down, _ = await run_test(voice_brain(conv, done), frames_to_send=[ctx("where is my car, order 2041")])
     text = "".join(f.text for f in down if isinstance(f, LLMTextFrame))

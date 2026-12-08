@@ -130,23 +130,23 @@ def demo_backend() -> Backend:
     """Fresh fixtures (each call gets its own copy, so one demo can't change another's data)."""
     b = Backend()
     b.customers = {
-        "CUST-1001": {"id": "CUST-1001", "name": "Priya Sharma", "phone": "+91 98450 11001", "region": "KA",
+        "CUST-1001": {"id": "CUST-1001", "name": "Julia Becker", "phone": "+49 151 4501 1001", "region": "BY",
                       "language": "en", "tier": "standard"},
-        "CUST-1002": {"id": "CUST-1002", "name": "Rahul Verma", "phone": "+91 98100 22002", "region": "DL",
+        "CUST-1002": {"id": "CUST-1002", "name": "Jonas Schmidt", "phone": "+49 170 1002 2002", "region": "BE",
                       "language": "en", "tier": "standard"},
-        "CUST-1003": {"id": "CUST-1003", "name": "Anita Desai", "phone": "+91 99200 33003", "region": "MH",
+        "CUST-1003": {"id": "CUST-1003", "name": "Anna Schneider", "phone": "+49 151 2330 3003", "region": "HH",
                       "language": "en", "tier": "priority"},
-        "CUST-1004": {"id": "CUST-1004", "name": "Vikram Rao", "phone": "+91 90000 44004", "region": "TN",
+        "CUST-1004": {"id": "CUST-1004", "name": "Markus Weber", "phone": "+49 160 9440 4004", "region": "NW",
                       "language": "en", "tier": "standard"},
     }
     b.orders = {
         "ORD-2041": {"id": "ORD-2041", "customer_id": "CUST-1001", "model": "BMW X5 xDrive40i M Sport", "colour": "Mineral White",
                      "status": "delayed", "promised_date": "2026-11-20", "current_eta": "2026-12-18",
                      "delay_reason": "imported option package held at port; vehicle allocated, awaiting final fitment",
-                     "dealer": "BMW dealer partner, Indiranagar, Bengaluru", "delay_notifications_sent": 0, "booking_amount_paid": True},
+                     "dealer": "BMW dealer partner, München-Schwabing", "delay_notifications_sent": 0, "booking_amount_paid": True},
         "ORD-2042": {"id": "ORD-2042", "customer_id": "CUST-1002", "model": "BMW i4 eDrive40", "colour": "Brooklyn Grey",
                      "status": "in_transit", "promised_date": "2026-12-10", "current_eta": "2026-12-10",
-                     "delay_reason": None, "dealer": "BMW dealer partner, Saket, New Delhi", "delay_notifications_sent": 0,
+                     "delay_reason": None, "dealer": "BMW dealer partner, Berlin-Charlottenburg", "delay_notifications_sent": 0,
                      "booking_amount_paid": True},
     }
     b.vehicles = {
@@ -159,20 +159,20 @@ def demo_backend() -> Backend:
                               "service_package": None, "next_service": "overdue: engine oil service"},
     }
     b.chargers = {
-        "CHG-7701": {"id": "CHG-7701", "customer_id": "CUST-1003", "type": "BMW Wallbox, 7.4 kW (home)", "status": "faulted",
+        "CHG-7701": {"id": "CHG-7701", "customer_id": "CUST-1003", "type": "BMW Wallbox, 11 kW (home)", "status": "faulted",
                      "fault": {"code": "E-07", "description": "lost connection to the vehicle during the handshake",
                                "remote_reset_safe": True, "safety": False},
-                     "firmware": "3.2.1", "last_session": "2026-12-07T22:10:00+05:30"},
-        "CHG-7702": {"id": "CHG-7702", "customer_id": "CUST-1004", "type": "BMW Wallbox, 7.4 kW (home)", "status": "faulted",
+                     "firmware": "3.2.1", "last_session": "2026-12-07T22:10:00+01:00"},
+        "CHG-7702": {"id": "CHG-7702", "customer_id": "CUST-1004", "type": "BMW Wallbox, 11 kW (home)", "status": "faulted",
                      "fault": {"code": "E-21", "description": "ground fault / earth leakage detected",
                                "remote_reset_safe": False, "safety": True},
-                     "firmware": "3.2.1", "last_session": "2026-12-07T19:40:00+05:30"},
+                     "firmware": "3.2.1", "last_session": "2026-12-07T19:40:00+01:00"},
     }
     b.incidents = [
-        {"id": "INC-88", "service": "My BMW app remote services (climatisation, lock)", "region": "KA",
+        {"id": "INC-88", "service": "My BMW app remote services (climatisation, lock)", "region": "BY",
          "status": "investigating", "summary": "Remote commands from the My BMW app time out for some vehicles in "
-         "Karnataka", "workaround": "Use the key or the vehicle's own controls; app commands will recover "
-         "automatically", "eta_fix": "2026-12-08T18:00:00+05:30"},
+         "Bavaria", "workaround": "Use the key or the vehicle's own controls; app commands will recover "
+         "automatically", "eta_fix": "2026-12-08T18:00:00+01:00"},
     ]
     b.warranty_claims = {
         "WC-311": {"id": "WC-311", "customer_id": "CUST-1004", "vin": "WBA21EV03R0067890",
