@@ -48,7 +48,7 @@ Quick version:
 | "My suspension warranty claim was rejected, number 0160 9440 4004." | Explains claim WC-311 (rejected as impact damage) and the appeal window; hands over if you dispute it. |
 | "I want a refund" · "Let me talk to a manager" · "I'll send a legal notice" | **Handover** with the right priority and a summary; the agent never promises money. |
 
-![Agent console](docs/screenshots/agent-console.png)
+![Caller page: a late-delivery call with the live case record](docs/screenshots/caller-page.png)
 
 Every handover appears in the console with: priority and reason, triggers, a 2-3 sentence summary, what the customer
 wants, the suggested next action, open questions, the customer card (phone masked), what the AI already did and
