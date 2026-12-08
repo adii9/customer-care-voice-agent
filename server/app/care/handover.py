@@ -40,7 +40,7 @@ def claude_summarizer(model) -> Summarizer:
     structured = model.with_structured_output(SummaryOutput, method="json_schema")
 
     async def summarize(record: str) -> SummaryOutput:
-        return await structured.ainvoke([("system", SUMMARY_SYSTEM), ("human", record)])
+        return await structured.ainvoke([("system", SUMMARY_SYSTEM), ("human", record)], {"run_name": "Handover summary"})
 
     return summarize
 

@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import Awaitable, Callable
+from contextlib import AbstractContextManager, nullcontext
 from typing import Literal
 
 from loguru import logger
@@ -57,15 +58,18 @@ def claude_classifier(model) -> Classifier:
     structured = model.with_structured_output(AnalystOutput, method="json_schema")
 
     async def classify(transcript: str) -> AnalystOutput:
-        return await structured.ainvoke([("system", ANALYST_SYSTEM), ("human", f"<transcript>\n{transcript}\n</transcript>")])
+        return await structured.ainvoke([("system", ANALYST_SYSTEM), ("human", f"<transcript>\n{transcript}\n</transcript>")],
+                                       {"run_name": "Analyst"})
 
     return classify
 
 
 class ConversationAnalyst:
     def __init__(self, session: CareSession, classify: Classifier | None,
-                 on_update: Callable[[], Awaitable[None]] | None = None):
+                 on_update: Callable[[], Awaitable[None]] | None = None,
+                 context: Callable[[], AbstractContextManager] = nullcontext):
         self.session = session
+        self._context = context  # the call's tracing context (LangSmith), so each read lands in the call's trace
         self._classify = classify
         self._on_update = on_update
         self._task: asyncio.Task | None = None
@@ -82,7 +86,8 @@ class ConversationAnalyst:
         if self._classify is None:
             return None
         try:
-            out = await asyncio.wait_for(self._classify(render_transcript(self.session)), ANALYST_TIMEOUT_S)
+            with self._context():
+                out = await asyncio.wait_for(self._classify(render_transcript(self.session)), ANALYST_TIMEOUT_S)
         except asyncio.CancelledError:
             raise
         except Exception as e:  # noqa: BLE001 — the call goes on without this read

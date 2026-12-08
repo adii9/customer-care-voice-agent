@@ -136,7 +136,7 @@ async def _run_call(*, connection, conv: CareConversation, settings: Settings, k
                            current_language=conv.language, tools=conv.tools, memory=conv.memory,
                            turn_notes=conv.notes_for_turn, on_turn_done=on_turn_done,
                            on_turn_cancelled=on_turn_cancelled, languages=conv.deps.languages,
-                           default_language=conv.deps.default_language)
+                           default_language=conv.deps.default_language, tracing=conv.trace.context)
     stt = make_stt(settings, whisper=whisper)
     tts = make_tts(settings, kokoro=kokoro)
     unclear = UnclearSpeechFilter(current_language=conv.language, on_unclear=conv.unclear_speech)
@@ -224,6 +224,7 @@ async def _run_call(*, connection, conv: CareConversation, settings: Settings, k
         await worker.stop_when_done()
 
     timers = [asyncio.create_task(connect_deadline()), asyncio.create_task(time_limit())]
+    conv.trace.start()
     try:
         runner = WorkerRunner(handle_sigint=False)
         await runner.add_workers(worker)
@@ -238,4 +239,10 @@ async def _run_call(*, connection, conv: CareConversation, settings: Settings, k
             t.cancel()
         conv.set_event_sink(None)
         await conv.finish(state["end_reason"])
+        s = conv.session
+        conv.trace.end({"end_reason": state["end_reason"], "status": s.status, "caller_turns": len(s.caller_turns()), "handover_id": s.handover_id,
+                        "escalation": s.escalation.__dict__ if s.escalation else None,
+                        "category": s.assessment.category, "frustration": s.assessment.frustration,
+                        "transcript": [f"{t.role}: {t.text}" for t in s.transcript]},
+                       error="call crashed" if state["end_reason"] == "error" else None)
         on_finished(state["end_reason"])
