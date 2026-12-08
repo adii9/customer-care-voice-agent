@@ -63,6 +63,8 @@ NODES = [
     ("sipgw", 600, 440, 200, 115, "SIP media gateway", "answers the SIP call and streams its audio to the agent "
      "(e.g. AudioCodes VoiceAI Connect or FreeSWITCH)", "edge"),
     ("alb", 600, 600, 200, 80, "Internal load balancer", "HTTPS, BMW certificate · sign-in through BMW SSO", "edge"),
+    ("langfuse", 600, 720, 200, 120, "Langfuse (self-hosted)", "traces every turn: prompts, tool calls, latency, "
+     "cost · runs in the VPC · demo uses LangSmith", "ops"),
 
     ("rtc", CX[0], R1, CW, RH, "Phone audio transport", "8 kHz audio in / out · barge-in", "inner"),
     ("stt", CX[1], R1, CW, RH, "Speech to text", "Transcribe streaming · VAD · Smart Turn", "inner"),
@@ -146,6 +148,7 @@ EDGES = [
     ("console", "l", "specialist", "r@645", "", "solid", []),
     ("console", "r@640", "alb", "l", "", "both", []),
     ("alb", "r", "api", "l", "", "solid", []),
+    ("task", "l@780", "langfuse", "r@780", "", "dashed", []),
     ("secrets", "t", "task", "b@915", "keys at start", "dashed", []),
     ("task", "b@1080", "cw", "t", "logs + metrics", "dashed", []),
     ("ecr", "t", "task", "b@1575", "image", "dashed", []),

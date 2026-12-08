@@ -43,6 +43,7 @@
 <polyline points="300,645 260,645" fill="none" stroke="#4a5568" stroke-width="1.5"   marker-end="url(#arr)"/>
 <polyline points="530,640 600,640" fill="none" stroke="#4a5568" stroke-width="1.5"  marker-start="url(#arr)" marker-end="url(#arr)"/>
 <polyline points="800,640 840,640" fill="none" stroke="#4a5568" stroke-width="1.5"   marker-end="url(#arr)"/>
+<polyline points="820,780 800,780" fill="none" stroke="#4a5568" stroke-width="1.5" stroke-dasharray="6 4"  marker-end="url(#arr)"/>
 <polyline points="915,910 915,840" fill="none" stroke="#4a5568" stroke-width="1.5" stroke-dasharray="6 4"  marker-end="url(#arr)"/>
 <polyline points="1080,840 1080,910" fill="none" stroke="#4a5568" stroke-width="1.5" stroke-dasharray="6 4"  marker-end="url(#arr)"/>
 <polyline points="1575,910 1575,840" fill="none" stroke="#4a5568" stroke-width="1.5" stroke-dasharray="6 4"  marker-end="url(#arr)"/>
@@ -146,6 +147,12 @@
 <text x="700.0" y="624" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Internal load balancer</text>
 <text x="700.0" y="640" font-size="11" text-anchor="middle" fill="#414d5c">HTTPS, BMW certificate ·</text>
 <text x="700.0" y="654" font-size="11" text-anchor="middle" fill="#414d5c">sign-in through BMW SSO</text>
+<rect x="600" y="720" width="200" height="120" rx="8" fill="#fdf0f7" stroke="#c7166f" stroke-width="1.4"/>
+<text x="700.0" y="750" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Langfuse (self-hosted)</text>
+<text x="700.0" y="766" font-size="11" text-anchor="middle" fill="#414d5c">traces every turn: prompts,</text>
+<text x="700.0" y="780" font-size="11" text-anchor="middle" fill="#414d5c">tool calls, latency, cost ·</text>
+<text x="700.0" y="794" font-size="11" text-anchor="middle" fill="#414d5c">runs in the VPC · demo uses</text>
+<text x="700.0" y="808" font-size="11" text-anchor="middle" fill="#414d5c">LangSmith</text>
 <rect x="840" y="450" width="150" height="80" rx="8" fill="#ffffff" stroke="#e07b00" stroke-width="1.4"/>
 <text x="915.0" y="474" font-size="13.5" font-weight="700" text-anchor="middle" fill="#16191f">Phone audio transport</text>
 <text x="915.0" y="490" font-size="11" text-anchor="middle" fill="#414d5c">8 kHz audio in / out ·</text>
