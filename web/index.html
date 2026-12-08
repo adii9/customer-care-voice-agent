@@ -44,16 +44,59 @@
         <div id="case" class="case"><p class="muted">The case record fills in as you talk.</p></div>
       </section>
       <section class="panel demo">
-        <h2>Try these</h2>
-        <ul>
-          <li><b>Delayed delivery</b>“My X5 hasn't been delivered, order 2041.”</li>
-          <li><b>Wallbox (safe fix)</b>“My iX won't charge on my home wallbox, my number is 99200 33003.”</li>
-          <li><b>Wallbox (safety)</b>“Wallbox CHG-7702 is sparking.”</li>
-          <li><b>App outage</b>“Remote climatisation isn't working in the My BMW app, order 2041.”</li>
-          <li><b>Service due</b>“Is my X5 due for a service? My number is 90000 44004.”</li>
-          <li><b>Warranty dispute</b>“My suspension claim on the X5 was rejected, number 90000 44004.”</li>
-          <li><b>Escalation</b>“I want a refund” · “Let me talk to a manager”.</li>
-        </ul>
+        <h2>Demo scenarios</h2>
+        <p class="muted demo-intro">Pick a caller, play their part, and say the lines in your own words. The details below
+          are what the mock BMW systems hold, so you know what Lena should find. Open one to see it.</p>
+        <details open>
+          <summary><b>1 · Delayed delivery</b> Emma Clarke</summary>
+          <dl>
+            <dt>You are</dt><dd>Emma Clarke, Bavaria. Phone 0151 4501 1001. Order <b>2041</b>: a BMW X5 xDrive40i, Mineral White, from the München-Schwabing dealer.</dd>
+            <dt>Situation</dt><dd>It was promised for 20 November. Nobody told you it's late, and you're annoyed.</dd>
+            <dt>Say</dt><dd>“My new X5 still hasn't been delivered.” Then give order 2041. Accept the callback she offers.</dd>
+            <dt>Expect</dt><dd>She finds you, gives the new date (18 December) and the reason (option package held at port), says we should have told you, and books a delivery-team callback. Resolved, no handover.</dd>
+          </dl>
+        </details>
+        <details>
+          <summary><b>2 · Compensation → human</b> Emma Clarke</summary>
+          <dl>
+            <dt>You are</dt><dd>Emma again (order 2041), after hearing about the delay.</dd>
+            <dt>Say</dt><dd>“This is unacceptable, I want compensation for the delay.” Or: “Let me talk to a manager.”</dd>
+            <dt>Expect</dt><dd>She won't promise money, explains a specialist decides, and hands over. Open the agent console: the handover has the priority, a short summary, what you want, what she already did, and the transcript.</dd>
+          </dl>
+        </details>
+        <details>
+          <summary><b>3 · Sparking Wallbox</b> Oliver Bennett</summary>
+          <dl>
+            <dt>You are</dt><dd>Oliver Bennett, NRW. Phone 0160 9440 4004. BMW Wallbox <b>CHG-7702</b> at home (it has an earth-leakage fault).</dd>
+            <dt>Say</dt><dd>“My wallbox CHG-7702 is sparking.”</dd>
+            <dt>Expect</dt><dd>Safety first: stop using it, keep away, call 112 if there's fire or anyone hurt. Then an urgent handover.</dd>
+          </dl>
+        </details>
+        <details>
+          <summary><b>4 · Car won't charge (safe fix)</b> Sophie Turner</summary>
+          <dl>
+            <dt>You are</dt><dd>Sophie Turner, Hamburg. Phone <b>0151 2330 3003</b>. BMW iX xDrive50 and Wallbox CHG-7701.</dd>
+            <dt>Say</dt><dd>“My iX won't charge at home.” Give your phone number. Say yes when she asks to reset it.</dd>
+            <dt>Expect</dt><dd>She runs diagnostics (fault E-07, a lost connection, safe to reset), asks you to unplug, resets it remotely, and confirms it's back online.</dd>
+          </dl>
+        </details>
+        <details>
+          <summary><b>5 · My BMW app not working</b> Emma Clarke</summary>
+          <dl>
+            <dt>You are</dt><dd>Emma (order 2041, Bavaria).</dd>
+            <dt>Say</dt><dd>“Remote climatisation isn't working in the My BMW app.” Give order 2041.</dd>
+            <dt>Expect</dt><dd>She finds the open outage in Bavaria, gives the workaround (use the key or the car's controls) and when it should be fixed (today, 18:00).</dd>
+          </dl>
+        </details>
+        <details>
+          <summary><b>6 · Warranty claim rejected</b> Oliver Bennett</summary>
+          <dl>
+            <dt>You are</dt><dd>Oliver Bennett. Phone <b>0160 9440 4004</b>. BMW X5 xDrive50e. Claim WC-311 for the rear suspension arm was rejected as impact damage.</dd>
+            <dt>Say</dt><dd>“My suspension warranty claim was rejected.” Give your phone number. Then: “That's wrong, I never hit anything.”</dd>
+            <dt>Expect</dt><dd>She explains the decision and that you can appeal until 28 December, then hands over to a specialist when you dispute it. Ask about servicing too: the oil service is overdue.</dd>
+          </dl>
+        </details>
+        <p class="muted demo-intro">Also try: “Give me a moment” (she waits), or ask whether this is really BMW.</p>
       </section>
     </aside>
   </main>

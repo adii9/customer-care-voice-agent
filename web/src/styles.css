@@ -111,6 +111,17 @@ code { background: rgba(63, 140, 255, .12); color: var(--accent2); padding: .05r
 .demo ul { list-style: none; padding: 0; margin: 0; font-size: .86rem; display: flex; flex-direction: column; gap: .45rem; }
 .demo li { padding: .55rem .75rem; border-radius: 10px; background: rgba(255, 255, 255, .03); border: 1px solid var(--line); color: #c5cde0; }
 .demo li b { color: var(--ink); display: block; font-size: .78rem; letter-spacing: .04em; margin-bottom: .1rem; }
+.demo .demo-intro { font-size: .8rem; margin: 0 0 .6rem; line-height: 1.45; }
+.demo details { margin-bottom: .45rem; border-radius: 10px; background: rgba(255, 255, 255, .03); border: 1px solid var(--line); color: #c5cde0; font-size: .84rem; }
+.demo summary { cursor: pointer; padding: .55rem .75rem; list-style: none; display: flex; gap: .5rem; align-items: baseline; justify-content: space-between; }
+.demo summary::-webkit-details-marker { display: none; }
+.demo summary b { color: var(--ink); font-size: .8rem; letter-spacing: .03em; }
+.demo summary::after { content: "+"; color: var(--muted, #8b93a7); }
+.demo details[open] summary::after { content: "–"; }
+.demo dl { margin: 0; padding: 0 .75rem .65rem; display: grid; grid-template-columns: auto 1fr; gap: .3rem .6rem; line-height: 1.4; }
+.demo dt { color: var(--muted, #8b93a7); font-size: .72rem; text-transform: uppercase; letter-spacing: .05em; padding-top: .12rem; }
+.demo dd { margin: 0; }
+.demo dd b { color: var(--ink); }
 
 .console { display: grid; grid-template-columns: 380px minmax(0, 1fr); gap: 1.1rem; padding: 1.2rem 1.6rem 2rem; max-width: 1400px; margin: auto; }
 .queue-list { list-style: none; padding: 0; margin: 0; display: flex; flex-direction: column; gap: .55rem; }
