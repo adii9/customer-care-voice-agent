@@ -1,5 +1,9 @@
 # AWS deployment (Terraform)
 
+This module builds the **demo** deployment (internet-facing, [architecture-demo.png](../../docs/architecture/architecture-demo.png)).
+The BMW production target is intranet only and reached by phone; [docs/production.md](../../docs/production.md) lists
+what changes here for it.
+
 Creates: VPC across 2 AZs (public subnets for the ALB and NAT gateways, private subnets for tasks), ECS Fargate
 cluster and service with CPU autoscaling, ALB (HTTPS, HTTP→HTTPS redirect, sticky sessions) with WAF, ECR, a
 customer-managed KMS key, Secrets Manager entries, DynamoDB (cases + handovers), SQS handover queue with a dead-letter
