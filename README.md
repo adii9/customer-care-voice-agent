@@ -147,6 +147,19 @@ All settings are environment variables (`server/.env` locally, the ECS task defi
 | `CONSOLE_TOKEN` | empty | required in production; without it the console only answers on localhost |
 | `MAX_CONCURRENT_CALLS`, `MAX_CALL_MINUTES` | `4`, `10` | |
 | `WEBRTC_ICE_SERVERS`, `TURN_USERNAME`, `TURN_CREDENTIAL` | Google STUN | a TURN relay is needed when the server has no public IP |
+| `LANGSMITH_API_KEY`, `LANGSMITH_PROJECT` | empty, `customer-care-voice-agent` | set the key to trace every call in LangSmith (below) |
+| `LANGSMITH_ENDPOINT`, `LANGSMITH_MASK_PII` | US endpoint, `true` | EU: `https://eu.api.smith.langchain.com`; masking hides emails, phones, cards, VINs |
+
+### Tracing with LangSmith (optional)
+
+Set `LANGSMITH_API_KEY` in `server/.env` (a [LangSmith](https://smith.langchain.com) API key) and restart. Each voice
+call then shows up in the project as one trace named **Voice call**: every caller turn (`Turn 1`, `Turn 2`, …) with
+its Claude calls and tool calls, the analyst's read beside each turn, any **Escalation** (reason, priority, triggers,
+who asked) and the **Handover summary**. The call's root run ends with the end reason, status, handover id and the
+transcript. Text-channel sessions trace one turn at a time; all traces carry `thread_id` = the session id, so
+LangSmith's Threads view groups a conversation. Without the key nothing is sent and nothing changes.
+Leave `LANGSMITH_TRACING` unset: tracing is switched on by the key, and the app's own switch is what applies the PII
+masking.
 
 ## Deploy to AWS
 
