@@ -3,7 +3,7 @@ go on the caller's latest message instead."""
 
 from app.care.backend import TODAY
 
-AGENT_NAME = "Asha"
+AGENT_NAME = "Lena"
 COMPANY = "BMW"
 
 GREETING = {

@@ -87,7 +87,7 @@ function renderDetail() {
     el('details', {}, el('summary', {}, `Full transcript (${h.transcript.length} turns)`),
       el('div', { class: 'transcript small' }, ...h.transcript.map((t) =>
         el('div', { class: `line ${t.role === 'caller' ? 'user' : 'assistant'}` },
-          el('span', { class: 'who' }, t.role === 'caller' ? 'Caller' : 'Asha'), el('p', {}, t.text))))),
+          el('span', { class: 'who' }, t.role === 'caller' ? 'Caller' : 'Lena'), el('p', {}, t.text))))),
   );
 }
 
