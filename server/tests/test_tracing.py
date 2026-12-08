@@ -53,9 +53,9 @@ def test_tracing_is_off_without_a_key():
 def test_make_tracer_with_a_key_masks_pii(monkeypatch):
     made = {}
     monkeypatch.setattr("langsmith.Client", lambda **kw: made.update(kw) or "client")
-    tracer = make_tracer(Settings(_env_file=None, langsmith_api_key=SecretStr("lsv2_test"), langsmith_project="p"))
+    tracer = make_tracer(Settings(_env_file=None, langsmith_api_key=SecretStr("test-key"), langsmith_project="p"))
     assert tracer is not None and tracer.project == "p" and tracer.client == "client"
-    assert made["api_key"] == "lsv2_test" and made["hide_inputs"] is mask_payload and made["hide_outputs"] is mask_payload
+    assert made["api_key"] == "test-key" and made["hide_inputs"] is mask_payload and made["hide_outputs"] is mask_payload
     tracer = make_tracer(Settings(_env_file=None, langsmith_api_key=SecretStr("k"), langsmith_mask_pii=False))
     assert made["hide_inputs"] is None
 
