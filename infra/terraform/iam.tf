@@ -8,7 +8,7 @@ data "aws_iam_policy_document" "ecs_assume" {
   }
 }
 
-# Execution role: pull the image, write logs, read the four secrets into the container's environment.
+# Execution role: pull the image, write logs, read the secrets into the container's environment.
 resource "aws_iam_role" "execution" {
   name               = "${var.name}-execution"
   assume_role_policy = data.aws_iam_policy_document.ecs_assume.json

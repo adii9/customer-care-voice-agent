@@ -8,7 +8,7 @@ from pipecat.frames.frames import TranscriptionFrame
 from pydantic import SecretStr
 
 from app.config import ConfigError, Settings, check_startup_config
-from app.voice.speech import make_stt
+from app.voice.speech import SARVAM_KEYTERMS, make_stt, make_tts
 from app.voice.stt import INITIAL_PROMPT, SharedWhisperSTT
 
 
@@ -26,10 +26,38 @@ def settings(**kw):
     return Settings(_env_file=None, anthropic_api_key=SecretStr("x"), **kw)
 
 
-def test_whisper_is_the_default_and_needs_no_speech_key():
+def test_without_a_sarvam_key_speech_is_local_and_needs_no_key():
     s = settings()
-    assert s.stt_provider == "whisper" and s.languages == ["en"]
+    assert s.stt_provider == "whisper" and s.tts_provider == "kokoro" and s.languages == ["en"]
     check_startup_config(s)  # only ANTHROPIC_API_KEY is required
+
+
+def test_sarvam_is_the_default_when_its_key_is_set():
+    s = settings(sarvam_api_key=SecretStr("k"))
+    assert s.stt_provider == "sarvam" and s.tts_provider == "sarvam"
+    check_startup_config(s)
+    # An explicit choice still wins over the key.
+    assert settings(sarvam_api_key=SecretStr("k"), stt_provider="whisper").stt_provider == "whisper"
+    # A blank secret (how the Terraform opts out) means local speech.
+    assert settings(sarvam_api_key=SecretStr(" ")).stt_provider == "whisper"
+
+
+def test_sarvam_chosen_without_its_key_fails_clearly():
+    with pytest.raises(ConfigError, match="SARVAM_API_KEY"):
+        check_startup_config(settings(stt_provider="sarvam"))
+    with pytest.raises(ConfigError, match="TTS_PROVIDER=sarvam needs SARVAM_API_KEY"):
+        check_startup_config(settings(tts_provider="sarvam"))
+
+
+def test_make_sarvam_services_use_the_configured_models():
+    from pipecat.services.sarvam.stt import SarvamSTTService
+    from pipecat.services.sarvam.tts import SarvamTTSService
+
+    s = settings(sarvam_api_key=SecretStr("k"), sarvam_tts_voice="kavya")
+    stt, tts = make_stt(s), make_tts(s, kokoro=None)
+    assert isinstance(stt, SarvamSTTService) and stt._settings.model == "saaras:v4"
+    assert stt._keyterms == SARVAM_KEYTERMS
+    assert isinstance(tts, SarvamTTSService) and tts._settings.model == "bulbul:v3" and tts._settings.voice == "kavya"
 
 
 def test_deepgram_is_optional_but_needs_its_key():

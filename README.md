@@ -6,9 +6,11 @@ dispute), looks things up and takes safe actions, and hands the caller to a huma
 when it shouldn't continue on its own: safety risks, legal threats, refund or compensation requests, a caller who asks
 for a person or is very upset, or when it isn't confident it understands.
 
-- **Speech in:** local Whisper (faster-whisper `base.en`, CPU, baked into the image); Deepgram Nova-3 streaming optional
+- **Speech in:** Sarvam streaming STT (`saaras:v4`, en-IN) when `SARVAM_API_KEY` is set; otherwise local Whisper
+  (faster-whisper `base.en`, CPU, baked into the image). Deepgram Nova-3 streaming optional
 - **Reasoning:** Claude API (Haiku 5.5 for the live agent and the analyst, Sonnet 5.5 for handover notes)
-- **Speech out:** Kokoro, an open-weight 82M TTS model running locally on CPU (Deepgram Aura optional)
+- **Speech out:** Sarvam Bulbul (`bulbul:v3`, streaming) with the Sarvam key; otherwise Kokoro, an open-weight 82M
+  model on CPU. Deepgram Aura optional
 - **Media loop:** Pipecat (WebRTC, Silero VAD, Smart Turn end-of-turn detection, barge-in, streaming TTS)
 - **Deployment:** Docker; AWS ECS Fargate via Terraform (ALB + WAF, Secrets Manager, DynamoDB, SQS, CloudWatch)
 
@@ -38,13 +40,14 @@ promised, and the full transcript.
 
 ## Run it
 
-You need one API key: [Anthropic](https://console.anthropic.com/) (Claude). Speech-to-text (Whisper) and
-text-to-speech (Kokoro) run locally in the container. A [Deepgram](https://console.deepgram.com/) key is only needed if
-you switch to its streaming STT (`STT_PROVIDER=deepgram`) for lower latency. Keys go in `server/.env`, which is
-git-ignored. **No key is ever committed.**
+You need one API key: [Anthropic](https://console.anthropic.com/) (Claude). For the fastest voice, also add a
+[Sarvam](https://dashboard.sarvam.ai/) key: with `SARVAM_API_KEY` set, Sarvam does both speech-to-text and
+text-to-speech (streaming; about 0.4 s to the first audio of a reply). Without it, speech runs locally in the
+container (Whisper and Kokoro), which needs no second key but is slower on CPU (about 2.4 s to first audio on an
+M-series Mac). Keys go in `server/.env`, which is git-ignored. **No key is ever committed.**
 
 ```bash
-cp server/.env.example server/.env    # then fill in ANTHROPIC_API_KEY
+cp server/.env.example server/.env    # then fill in ANTHROPIC_API_KEY (and SARVAM_API_KEY)
 ```
 
 ### Option A: Docker (recommended)
@@ -70,8 +73,8 @@ cd server && uv sync && uv run python -m app.main      # API + voice on http://1
 cd web && npm install && npm run dev                    # pages on http://localhost:5173 (proxies /api)
 ```
 
-The server checks its configuration at startup and exits with a clear message if a key is missing. The first start
-downloads Kokoro (~330 MB, cached in `~/.cache/pipecat`) and Whisper `base.en` (~145 MB, cached in
+The server checks its configuration at startup and exits with a clear message if a key is missing. Without a Sarvam
+key, the first start downloads Kokoro (~330 MB, cached in `~/.cache/pipecat`) and Whisper `base.en` (~145 MB, cached in
 `~/.cache/huggingface`).
 
 ### Without a microphone: the text channel
@@ -117,11 +120,13 @@ All settings are environment variables (`server/.env` locally, the ECS task defi
 
 | Setting | Default | |
 |---|---|---|
-| `ANTHROPIC_API_KEY` | (required) | the only key needed |
-| `STT_PROVIDER` | `whisper` | or `deepgram` (streaming, lower latency; needs `DEEPGRAM_API_KEY`) |
+| `ANTHROPIC_API_KEY` | (required) | the only required key |
+| `SARVAM_API_KEY` | empty | set it to use Sarvam for speech in and out (lowest latency) |
+| `STT_PROVIDER` | `sarvam` with the Sarvam key, else `whisper` | or `deepgram` (streaming; needs `DEEPGRAM_API_KEY`) |
+| `SARVAM_STT_MODEL`, `SARVAM_TTS_MODEL`, `SARVAM_TTS_VOICE` | `saaras:v4`, `bulbul:v3`, `ritu` | |
 | `WHISPER_MODEL`, `WHISPER_COMPUTE_TYPE` | `base.en`, `int8` | `small.en` is more accurate, roughly 3x slower on CPU |
 | `AGENT_MODEL` / `ANALYST_MODEL` / `SUMMARY_MODEL` | `claude-haiku-5-5` / `claude-haiku-5-5` / `claude-sonnet-5-5` | |
-| `TTS_PROVIDER` | `kokoro` | or `deepgram` (Aura, hosted; needs `DEEPGRAM_API_KEY`) |
+| `TTS_PROVIDER` | `sarvam` with the Sarvam key, else `kokoro` | or `deepgram` (Aura, hosted; needs `DEEPGRAM_API_KEY`) |
 | `STORE_BACKEND` | `memory` | `aws` = DynamoDB + SQS |
 | `CONSOLE_TOKEN` | empty | required in production; without it the console only answers on localhost |
 | `MAX_CONCURRENT_CALLS`, `MAX_CALL_MINUTES` | `4`, `10` | |
@@ -148,7 +153,7 @@ server/app/
     session.py       the case record
     store.py         memory or DynamoDB + SQS
   orchestration/   LangGraph agent ↔ tools loop and the Pipecat brain processor (reused core)
-  voice/           Pipecat pipeline, Whisper/Deepgram STT, Kokoro TTS, unclear-speech filter
+  voice/           Pipecat pipeline, Sarvam/Whisper/Deepgram STT, Sarvam/Kokoro/Deepgram TTS, unclear-speech filter
   api/             HTTP API (WebRTC offer, text channel, console, health)
 web/               caller page and agent console (TypeScript, Vite, Pipecat client)
 infra/terraform/   AWS deployment

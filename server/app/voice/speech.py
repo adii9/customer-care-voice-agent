@@ -1,5 +1,5 @@
-"""Speech services. STT: local Whisper (default, no key) or Deepgram streaming. TTS: local Kokoro (default) or
-Deepgram Aura.
+"""Speech services. STT: Sarvam streaming (default with SARVAM_API_KEY), local Whisper (default without one) or
+Deepgram streaming. TTS: Sarvam Bulbul (default with the key), local Kokoro (default without) or Deepgram Aura.
 
 Each sits behind Pipecat's STTService / TTSService interface, so swapping a provider is a setting, not a code change.
 The local models are loaded once per process and shared by every call (loading per call would cost seconds and
@@ -11,12 +11,24 @@ from pipecat.services.tts_service import TTSService
 
 from app.config import Settings
 
+# Recognition hints for Sarvam (saaras:v4): the brand, models and id formats callers read out.
+SARVAM_KEYTERMS = ["Volt Motors", "Volt S", "Volt X", "ORD-2041", "CHG-7701", "CHG-7702", "WC-311"]
+
 # Deepgram recommends ~100 ms endpointing for code-switching; short enough that the final transcript lands right after
 # the caller stops (Smart Turn decides when the turn is really over).
 DEEPGRAM_ENDPOINTING_MS = 100
 
 
 def make_stt(settings: Settings, *, whisper=None) -> STTService:
+    if settings.stt_provider == "sarvam":
+        from pipecat.services.sarvam.stt import SarvamSTTService
+        from pipecat.transcriptions.language import Language
+
+        # Streams while the caller speaks; Silero VAD's stop flushes the final transcript (no server-side VAD).
+        return SarvamSTTService(
+            api_key=settings.sarvam_api_key.get_secret_value(), keyterms=SARVAM_KEYTERMS,
+            settings=SarvamSTTService.Settings(model=settings.sarvam_stt_model, language=Language.EN_IN),
+        )
     if settings.stt_provider == "whisper":
         if whisper is None:
             raise RuntimeError("STT_PROVIDER=whisper but the Whisper model was not loaded at startup")
@@ -41,6 +53,14 @@ def make_stt(settings: Settings, *, whisper=None) -> STTService:
 
 
 def make_tts(settings: Settings, *, kokoro) -> TTSService:
+    if settings.tts_provider == "sarvam":
+        from pipecat.services.sarvam.tts import SarvamTTSService
+
+        return SarvamTTSService(
+            api_key=settings.sarvam_api_key.get_secret_value(),
+            settings=SarvamTTSService.Settings(model=settings.sarvam_tts_model, voice=settings.sarvam_tts_voice,
+                                               language="en-IN"),
+        )
     if settings.tts_provider == "kokoro":
         if kokoro is None:
             raise RuntimeError("TTS_PROVIDER=kokoro but the Kokoro model was not loaded at startup")

@@ -5,7 +5,7 @@ On AWS the same variables come from the ECS task definition; secret values are i
 
 from typing import Literal
 
-from pydantic import SecretStr
+from pydantic import SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
@@ -22,14 +22,19 @@ class Settings(BaseSettings):
     analyst_model: str = "claude-haiku-5-5"  # sentiment / intent / confidence beside each turn
     summary_model: str = "claude-sonnet-5-5"  # the handover note (off the hot path)
 
-    # Speech. STT: local Whisper (faster-whisper, CPU, no key) or Deepgram (hosted, streaming, needs a key).
-    stt_provider: Literal["whisper", "deepgram"] = "whisper"
+    # Speech. Default: Sarvam (hosted, streaming STT and TTS) when SARVAM_API_KEY is set, else local Whisper STT and
+    # Kokoro TTS (CPU, no key). Deepgram is the other hosted option. Set STT_PROVIDER / TTS_PROVIDER to pin one.
+    stt_provider: Literal["sarvam", "whisper", "deepgram"] | None = None
+    sarvam_api_key: SecretStr = SecretStr("")
+    sarvam_stt_model: str = "saaras:v4"
+    sarvam_tts_model: str = "bulbul:v3"
+    sarvam_tts_voice: str = "ritu"
     whisper_model: str = "base.en"  # English-only; small.en / distil-medium.en are more accurate and slower
     whisper_compute_type: str = "int8"
     whisper_cpu_threads: int = 0  # 0 = let CTranslate2 decide
     deepgram_api_key: SecretStr = SecretStr("")
     deepgram_model: str = "nova-3-general"
-    tts_provider: Literal["kokoro", "deepgram"] = "kokoro"
+    tts_provider: Literal["sarvam", "kokoro", "deepgram"] | None = None
     kokoro_voice_en: str = "af_heart"
     kokoro_voice_hi: str = "hf_alpha"
     deepgram_tts_voice: str = "aura-2-asteria-en"
@@ -64,14 +69,26 @@ class Settings(BaseSettings):
     static_dir: str = "../web/dist"
     environment: Literal["development", "production"] = "development"
 
+    @model_validator(mode="after")
+    def _default_speech_providers(self):
+        hosted = bool(self.sarvam_api_key.get_secret_value().strip())
+        if self.stt_provider is None:
+            self.stt_provider = "sarvam" if hosted else "whisper"
+        if self.tts_provider is None:
+            self.tts_provider = "sarvam" if hosted else "kokoro"
+        return self
+
 
 def check_startup_config(s: Settings, *, voice: bool = True) -> None:
     """Fail fast with a clear message instead of failing on the first call."""
     problems = []
     if not s.anthropic_api_key.get_secret_value():
         problems.append("ANTHROPIC_API_KEY is not set")
+    for kind in ("STT", "TTS"):
+        if voice and getattr(s, f"{kind.lower()}_provider") == "sarvam" and not s.sarvam_api_key.get_secret_value().strip():
+            problems.append(f"{kind}_PROVIDER=sarvam needs SARVAM_API_KEY (or leave {kind}_PROVIDER unset for local speech)")
     if voice and s.stt_provider == "deepgram" and not s.deepgram_api_key.get_secret_value():
-        problems.append("STT_PROVIDER=deepgram needs DEEPGRAM_API_KEY (or use the default STT_PROVIDER=whisper)")
+        problems.append("STT_PROVIDER=deepgram needs DEEPGRAM_API_KEY (or use STT_PROVIDER=whisper)")
     if voice and s.tts_provider == "deepgram" and not s.deepgram_api_key.get_secret_value():
         problems.append("TTS_PROVIDER=deepgram needs DEEPGRAM_API_KEY")
     if s.store_backend == "aws" and not s.dynamodb_table:

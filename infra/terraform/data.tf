@@ -59,7 +59,7 @@ resource "aws_sqs_queue" "handovers" {
 # Values are set outside Terraform (never in state or git):
 #   aws secretsmanager put-secret-value --secret-id <name>/anthropic-api-key --secret-string sk-ant-...
 resource "aws_secretsmanager_secret" "keys" {
-  for_each   = toset(["anthropic-api-key", "console-token", "turn-credential"])
+  for_each   = toset(["anthropic-api-key", "sarvam-api-key", "console-token", "turn-credential"])
   name       = "${var.name}/${each.key}"
   kms_key_id = aws_kms_key.data.arn
 }

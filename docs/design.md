@@ -18,9 +18,10 @@ not a line in a prompt.
 
 1. **Audio in.** The browser sends Opus audio over WebRTC. On AWS, tasks sit in private subnets, so media goes through a
    TURN relay; signalling (the WebRTC offer, ICE) and everything else is HTTPS through WAF and the ALB.
-2. **Speech to text.** Whisper (faster-whisper `base.en`, int8 on the task's CPU) transcribes each utterance once
-   Silero VAD marks it finished; the model is loaded once per task and shared by its calls. Deepgram Nova-3 streaming
-   is a setting away (`STT_PROVIDER=deepgram`). Silero VAD plus the Smart Turn model decide when the caller has
+2. **Speech to text.** Sarvam (`saaras:v4`, en-IN) streams the caller's audio while they speak, with the brand and
+   id formats as recognition hints; when Silero VAD hears them stop, the final transcript is flushed. Without a Sarvam
+   key, local Whisper (faster-whisper `base.en`, int8 on the task's CPU) transcribes each finished utterance instead;
+   Deepgram Nova-3 streaming is the other hosted option (`STT_PROVIDER=deepgram`). Silero VAD plus the Smart Turn model decide when the caller has
    finished, so the agent neither interrupts nor waits for long silences. An unclear-speech filter drops noise and asks the caller to repeat.
 3. **Guard + agent turn.** Before Claude sees the turn, the escalation guard runs deterministic rules on the caller's
    words and attaches policy notes. The agent is a LangGraph loop (Claude ↔ tools) running inside the Pipecat pipeline.
@@ -28,7 +29,8 @@ not a line in a prompt.
    plays immediately.
 4. **Tools.** Lookups and safe actions on the enterprise systems (mocked here), all in parallel under a 4-second turn
    budget. Results are remembered as `<tool_facts>` for later turns without re-querying.
-5. **Speech out.** Kokoro, an 82M-parameter open-weight model, runs on the task's CPU, streaming per sentence. The caller can interrupt at any time (barge-in cancels the turn and its tools).
+5. **Speech out.** Sarvam Bulbul (`bulbul:v3`, en-IN voice) over a streaming WebSocket, per sentence; first audio in
+   about 0.4 s. Without the Sarvam key, Kokoro (82M, open-weight) runs on the task's CPU instead. The caller can interrupt at any time (barge-in cancels the turn and its tools).
 6. **Escalation.** The handover is opened (by the model, the guard, or a failure), a structured summary is built and
    stored in DynamoDB, and published to SQS for routing and to the console's live stream.
 7. **Specialist.** Claims the handover in the console and calls back with full context.
@@ -43,8 +45,9 @@ It never blocks the reply; its read updates the case record and can trigger a ha
 | Cascaded STT → LLM → TTS, not speech-to-speech | Each stage is inspectable (transcripts for guardrails and handover), swappable, and the guard can act on text before the model replies. | ~1-1.5 s per turn instead of ~0.5 s. Mitigated by streaming at every stage, fillers, and Haiku for the live turn. |
 | Claude API directly (not via Bedrock) | Project constraint; also gives prompt caching and the latest models on day one. | Traffic leaves AWS (over TLS via NAT). Keys in Secrets Manager. |
 | Haiku 5.5 for the live agent, Sonnet 5.5 for handover notes | Time to first token matters most on a call; the handover note is off the hot path and benefits from the stronger model. | Haiku can be less nuanced; the deterministic guard covers the high-stakes cases regardless of model. |
-| Kokoro local TTS | No per-character cost, no extra vendor, runs on Fargate CPU. | ~2 GB image, CPU per call. Deepgram Aura is one setting away (`TTS_PROVIDER=deepgram`). |
-| Local Whisper STT by default (English only) | No key, no per-minute cost, and caller audio never leaves the VPC: only text goes to Claude. One fewer vendor to fail or to sign a data agreement with. | Whisper is not streaming: it starts transcribing only after VAD ends the utterance, adding roughly 0.3-0.8 s per turn on CPU (`base.en`), more on long utterances, and it costs task CPU, so fewer calls per task. Deepgram Nova-3 streams partials while the caller speaks (finals ~100-300 ms after they stop) and is better on noisy lines and accents; it is one setting away (`STT_PROVIDER=deepgram`) for production if latency matters more than cost and data residency. |
+| Sarvam for STT and TTS when its key is set | Measured locally: first audio of a reply in ~0.4 s (Sarvam) vs ~2.4 s (Kokoro on CPU), and transcripts stream while the caller talks instead of starting when they stop. Indian-English voices and accents, and the vendor is in India (data residency). | Caller audio and agent text leave the VPC to a second vendor (a data agreement and its availability). Per-minute and per-character cost. If the key is absent the service falls back to local speech, so the demo still needs only the Anthropic key. |
+| Kokoro local TTS as the fallback | No per-character cost, no extra vendor, runs on Fargate CPU. | ~2 GB image, CPU per call, ~2.4 s to first audio. Deepgram Aura is one setting away (`TTS_PROVIDER=deepgram`). |
+| Local Whisper STT as the fallback (English only) | No key, no per-minute cost, and caller audio never leaves the VPC: only text goes to Claude. One fewer vendor to fail or to sign a data agreement with. | Whisper is not streaming: it starts transcribing only after VAD ends the utterance, adding roughly 0.3-0.8 s per turn on CPU (`base.en`), more on long utterances, and it costs task CPU, so fewer calls per task. Deepgram Nova-3 streams partials while the caller speaks (finals ~100-300 ms after they stop) and is better on noisy lines and accents; it is one setting away (`STT_PROVIDER=deepgram`) for production if latency matters more than cost and data residency. |
 | Pipecat + LangGraph | Pipecat handles the hard real-time parts (VAD, turn-taking, barge-in, streaming); LangGraph gives an explicit, testable tool loop with budgets. | Two frameworks to know. The seam is one processor (`orchestration/brain.py`). |
 | ECS Fargate | Long-lived WebSocket/WebRTC sessions and CPU-bound TTS suit containers better than Lambda; no servers to patch. | Per-task concurrency limit; autoscaling on CPU. |
 | DynamoDB + SQS | Serverless, multi-AZ, pay-per-request; SQS decouples the agent from whatever routes handovers (Lambda, Amazon Connect tasks, a CRM). | The console reads in-process events per task; with many tasks it should read from DynamoDB Streams (noted below). |
@@ -120,10 +123,10 @@ prompt; policy notes carry a `[POLICY ...]` prefix the prompt explains. Injectio
 
 - Stateless HTTP tier; each call's state lives in its task for the call's duration. The ALB uses sticky sessions so a
   call's offer and ICE updates reach the same task.
-- One Fargate task (2 vCPU / 4 GB) carries `MAX_CONCURRENT_CALLS` (default 4; the Terraform sizes 3) with local Whisper and Kokoro;
+- One Fargate task (2 vCPU / 4 GB) carries `MAX_CONCURRENT_CALLS` (default 4; the Terraform sizes 3) even with local Whisper and Kokoro;
   beyond that the task answers 429 and autoscaling (CPU target 55%) adds tasks. With hosted STT/TTS the same task
   carries more calls.
-- Claude is the only external limit (plus Deepgram if enabled): request rate limits sized per expected concurrency; prompt caching keeps
+- Claude and Sarvam are the external limits (plus Deepgram if enabled): request rate limits sized per expected concurrency; prompt caching keeps
   the long system prompt cheap and fast on every turn.
 - DynamoDB on-demand and SQS scale without tuning.
 
@@ -160,9 +163,11 @@ prompt; policy notes carry a `[POLICY ...]` prefix the prompt explains. Injectio
   OTPs.
 - **At rest / retention:** DynamoDB, SQS, logs and secrets encrypted with a customer-managed KMS key; 30-day log
   retention; cases and transcripts expire through DynamoDB TTL (`RETENTION_DAYS`, default 90). Everything AWS stores
-  stays in `ap-south-1` (India, relevant for the DPDP Act). Caller audio is transcribed inside the task (Whisper) and
-  never leaves the VPC; only text goes to Anthropic, under its data terms (production should use its zero-retention
-  option). Switching to Deepgram STT sends audio out, which is the privacy cost of its lower latency.
+  stays in `ap-south-1` (India, relevant for the DPDP Act). With Sarvam (the default when its key is set), caller audio
+  goes to Sarvam for transcription and reply text to Sarvam for speech, so it is a data processor and needs a data
+  agreement; it hosts in India. With local speech, audio never leaves the VPC. Text goes to Anthropic under its data
+  terms (production should use its zero-retention option). Deepgram, like Sarvam, sends audio out: the privacy cost of
+  lower latency.
 - **Disclosure:** the greeting says it's a virtual assistant and that the call may be recorded.
 
 ## 9. What I'd do next
