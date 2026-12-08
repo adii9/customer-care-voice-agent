@@ -1,4 +1,7 @@
 import { el, fill, label, sentimentBar, time } from './shared';
+import { backdrop, webglAvailable } from './orb';
+
+if (webglAvailable()) backdrop(document.getElementById('backdrop') as HTMLDivElement);
 
 interface Handover {
   id: string; session_id: string; created_at: string; status: string; claimed_by: string | null; priority: string;
