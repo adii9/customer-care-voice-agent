@@ -25,6 +25,10 @@ for a person or is very upset, or when it isn't confident it understands.
 
 ![Architecture](docs/architecture/architecture.png)
 
+The diagram is the BMW production target: behind a phone number, intranet only, Amazon Transcribe and Polly for speech
+and the BMW LLM API for reasoning ([docs/production.md](docs/production.md)). The demo deployment that
+`infra/terraform` builds today is [architecture-demo.png](docs/architecture/architecture-demo.png).
+
 Design and trade-offs: [docs/design.md](docs/design.md) · How AI tools were used: [docs/ai-assisted-coding.md](docs/ai-assisted-coding.md)
 
 ## What you can try
@@ -175,7 +179,7 @@ enterprise/        mock enterprise systems (CRM, orders, charger telemetry, conn
                    REST API in its own container
 web/               caller page and agent console (TypeScript, Vite, Pipecat client)
 infra/terraform/   AWS deployment
-docs/              design note, architecture diagram (draw.io, PNG, PDF + generator), AI-assisted coding note
+docs/              design note, production architecture, diagrams (draw.io, PNG, PDF + generator), AI-assisted coding note
 ```
 
 ## Known limitations
