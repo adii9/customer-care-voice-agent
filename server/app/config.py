@@ -43,6 +43,12 @@ class Settings(BaseSettings):
     languages: list[str] = ["en"]
     default_language: str = "en"
 
+    # LangSmith tracing (optional): each call becomes one trace. Off while LANGSMITH_API_KEY is empty.
+    langsmith_api_key: SecretStr = SecretStr("")
+    langsmith_project: str = "customer-care-voice-agent"
+    langsmith_endpoint: str = ""  # empty = LangSmith's default (US); https://eu.api.smith.langchain.com for EU
+    langsmith_mask_pii: bool = True  # mask emails, phones, cards, VINs in traced inputs/outputs
+
     # Calls
     max_concurrent_calls: int = 4
     max_call_minutes: int = 10

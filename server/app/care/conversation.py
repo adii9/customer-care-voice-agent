@@ -27,6 +27,7 @@ from app.care.systems import EnterpriseSystems
 from app.care.tools import build_tools
 from app.language import detect_language
 from app.observability.masking import mask_text
+from app.observability.tracing import CallTrace, Tracer
 from app.orchestration.graph import CALL_CONTROL_TOOLS, FINAL_ROUND_NOTE, build_graph
 from app.orchestration.memory import TOOL_FACTS_RULE, ToolMemory
 
@@ -43,6 +44,7 @@ class CareDeps:
     systems: EnterpriseSystems | None = None  # enterprise systems API (CRM, orders, chargers, warranty)
     languages: Sequence[str] = ("en",)
     default_language: str = "en"
+    tracer: Tracer | None = None  # LangSmith; None = tracing off
 
 
 _ORDER = re.compile(r"\b(?:ORD|order)[\s#:-]*(?:number\s*)?(?:is\s*)?(\d{4})\b", re.IGNORECASE)
@@ -75,7 +77,8 @@ class CareConversation:
         self.session = session
         self.deps = deps
         self.guard = EscalationGuard(session)
-        self.analyst = ConversationAnalyst(session, deps.classify, on_update=self._on_assessment)
+        self.analyst = ConversationAnalyst(session, deps.classify, on_update=self._on_assessment,
+                                           context=lambda: self.trace.context())
         self.tools: list[BaseTool] = build_tools(self)
         self.memory = ToolMemory()
         self.system_prompt = SYSTEM_PROMPT
@@ -83,6 +86,8 @@ class CareConversation:
         self._on_event = on_event
         self._last_checked: str | None = None
         self.handover: Handover | None = None
+        self.trace = deps.tracer.call(session.id, session.channel) if deps.tracer else CallTrace.off(session.id,
+                                                                                                   session.channel)
 
     def set_event_sink(self, sink: EventSink | None) -> None:
         self._on_event = sink
@@ -146,6 +151,9 @@ class CareConversation:
         s.handover_id = f"HO-{s.id[:8].upper()}"
         self.guard.clear()
         logger.info(f"escalating ({requested_by}, {priority}): {mask_text(reason)}")
+        self.trace.event("Escalation", inputs={"reason": reason, "priority": priority, "triggers": triggers,
+                                               "requested_by": requested_by},
+                         outputs={"handover_id": s.handover_id})
         self.control.handover_task = asyncio.create_task(self._publish_handover(), name="handover")
         await self.emit_case()
         return s.handover_id
@@ -153,7 +161,8 @@ class CareConversation:
     async def _publish_handover(self) -> None:
         await self.analyst.wait(timeout=3.0)  # include the latest read of the caller's state if it is about to land
         try:
-            self.handover = await build_handover(self.session, self.deps.summarize)
+            with self.trace.context():
+                self.handover = await build_handover(self.session, self.deps.summarize)
             await self.deps.store.save_handover(self.handover)
             await self._emit({"type": "handover", "handover_id": self.handover.id})
         except Exception:
@@ -224,7 +233,10 @@ class CareConversation:
         notes = self.notes_for_turn(text)
         messages = self._messages(notes)
         graph = build_graph(self.deps.chat_model, self.tools)
-        result = await graph.ainvoke({"messages": messages})
+        turn = self.trace.next_turn()
+        with self.trace.context():
+            result = await graph.ainvoke({"messages": messages}, {"run_name": f"Turn {turn}",
+                                                                  "metadata": {"turn": turn}})
         new = result["messages"][len(messages):]
         self._remember_tools(new)
         reply = " ".join(m.text.strip() for m in new if isinstance(m, AIMessage) and m.text.strip())

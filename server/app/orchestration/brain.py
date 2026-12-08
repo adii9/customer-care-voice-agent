@@ -22,7 +22,7 @@ Latency-driven details:
 
 import asyncio
 from collections.abc import Awaitable, Callable, Sequence
-from contextlib import nullcontext
+from contextlib import AbstractContextManager, nullcontext
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -113,13 +113,17 @@ class LangGraphBrain(FrameProcessor):
                  on_turn_cancelled: Callable[[], None] | None = None,
                  prompt_caching: bool = True, languages: Sequence[str] = (), default_language: str = "en",
                  turn_notes: Callable[[str], Sequence[str]] | None = None,
+                 tracing: Callable[[], AbstractContextManager] | None = None,
                  **kwargs):
         """on_turn_done runs after a turn completes (not when it is cancelled); on_turn_cancelled runs
         when an interruption or a newer turn cancels one, e.g. to withdraw an end_call it made.
 
         languages / default_language: the model decides each reply's language (the # Language block of the prompt).
         A bilingual agent (two or more languages) says the filler in the language of its own last reply and puts a
-        note naming it on the latest caller message, so tool rounds don't make it drift."""
+        note naming it on the latest caller message, so tool rounds don't make it drift.
+
+        tracing: entered around each turn (the call's LangSmith context), so the turn's graph run, Claude calls and
+        tool calls land in the call's trace as "Turn N"."""
         super().__init__(**kwargs)
         # turn_notes: per-turn notes from the policy guard and analyst (escalation required, caller frustrated),
         # put on the latest caller message next to tool facts, never in the cached system prompt.
@@ -146,6 +150,8 @@ class LangGraphBrain(FrameProcessor):
         # so they are spoken after the response rather than spliced into it.
         self._held: list[tuple[Frame, FrameDirection]] = []
         self._tracing_context = None  # Pipecat's per-pipeline turn spans (set when tracing is on)
+        self._langsmith = tracing or nullcontext
+        self._turns = 0
 
     def can_generate_metrics(self) -> bool:
         return True
@@ -298,7 +304,10 @@ class LangGraphBrain(FrameProcessor):
             graph = self._graph_for(tools)
             language = self.turn_language(history)
             state = {"messages": self.build_messages(extra_system, history)}
-            with nullcontext():
+            self._turns += 1
+            config: RunnableConfig = {**self._run_config, "run_name": f"Turn {self._turns}",
+                                      "metadata": {**self._run_config.get("metadata", {}), "turn": self._turns}}
+            with self._langsmith():
                 # While the model may still call a lookup tool, each agent message's text is held until the message
                 # is complete. If it calls a lookup, that text is dropped: with thinking off the model sometimes
                 # writes its reasoning there ("Need to check the 6 PM slot…"), and the caller hears our holding
@@ -310,7 +319,7 @@ class LangGraphBrain(FrameProcessor):
                 rounds_done = 0
                 pending: list[str] = []
                 message_calls_lookup = False
-                async for mode, data in graph.astream(state, self._run_config,
+                async for mode, data in graph.astream(state, config,
                                                       stream_mode=["messages", "updates"]):
                     if mode == "updates":
                         for node, update in data.items():

@@ -85,6 +85,7 @@ def build_real_app() -> FastAPI:
     from aiortc import RTCIceServer
     from pipecat.transports.smallwebrtc.request_handler import SmallWebRTCRequestHandler
 
+    from app.observability.tracing import make_tracer
     from app.orchestration.model import make_chat_model
     from app.voice.pipeline import run_call
     from app.voice.speech import load_kokoro, load_whisper
@@ -98,10 +99,11 @@ def build_real_app() -> FastAPI:
     store = make_store(settings)
     systems = EnterpriseSystems(settings.enterprise_api_url, token=settings.enterprise_api_token.get_secret_value(),
                                 timeout=settings.enterprise_api_timeout_s)
+    tracer = make_tracer(settings)  # None unless LANGSMITH_API_KEY is set
 
     def deps() -> CareDeps:
         return CareDeps(chat_model=agent_model, store=store, classify=classify, summarize=summarize, systems=systems,
-                        languages=settings.languages, default_language=settings.default_language)
+                        languages=settings.languages, default_language=settings.default_language, tracer=tracer)
 
     kokoro = load_kokoro(settings.languages) if settings.tts_provider == "kokoro" else None
     whisper = load_whisper(settings) if settings.stt_provider == "whisper" else None
